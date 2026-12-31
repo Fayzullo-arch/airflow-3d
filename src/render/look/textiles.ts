@@ -16,7 +16,7 @@ function once(key: string, make: () => Baked): Baked {
 
 export const matte = (color: number | string, roughness = 0.7, metalness = 0): Material => new MeshStandardMaterial({ color: new Color(color), roughness, metalness });
 
-// Quti proyeksiyasi: UV jism o'lchamidan (m) olinadi, rasm cho'zilmaydi; turn = 1 da yog'och tolasi yuzaning gorizontal o'qi bo'ylab yotadi
+// Box projection: UVs come from the size of the object (m), the picture is not stretched; with turn = 1 the wood grain lies along the horizontal axis of the face
 const boxUv = wgslFn(`fn boxUv(p: vec3f, n: vec3f, long: vec3f) -> vec2f {
   let a = abs(n);
   if (a.x >= a.y && a.x >= a.z) { return select(vec2f(p.z, p.y), vec2f(p.y, p.z), long.z > 0.5); }
@@ -30,7 +30,7 @@ const axis = new Vector3(0, 1, 0), longest = uniform(axis).onObjectUpdate((frame
   return axis.set(s.x === top ? 1 : 0, s.x !== top && s.y === top ? 1 : 0, s.x !== top && s.y !== top ? 1 : 0);
 });
 
-// Rangsiz (o'rtachasi 0,75) tekstura material.color ga bo'yaladi; tugunlar bir turdagi hamma ranglar uchun umumiy: shader bir marta yig'iladi
+// A colorless texture (mean 0.75) is tinted by material.color; the nodes are shared by all colors of one kind: the shader is compiled once
 function dyeNodes(name: keyof typeof pbr.dyed) {
   const c = pbr.dyed[name], [map, nor, arm] = (['map', 'nor', 'arm'] as const).map((kind) => picture(`tex/${name}-${kind}.webp`, { srgb: kind === 'map', repeat: true, flip: true }).texture), at = (boxUv({ p: positionGeometry, n: normalGeometry, long: longest }) as unknown as ReturnType<typeof uv>).div(c.tileM);
   return {

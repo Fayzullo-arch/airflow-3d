@@ -1,9 +1,9 @@
 import type { AnnexPlace } from '../../contracts';
-import { t } from '../../i18n';
+import { num, t } from '../../i18n';
 import { useActions, useUiState } from '../hooks';
 
 const PLACES: AnnexPlace[] = ['side', 'above', 'below'];
-// Qalin to'rtburchak = bizning xona, bo'sh chiziqli = qo'shni xona
+// Thick rectangle = our room, outlined = the neighboring room
 const ICON: Record<AnnexPlace, string> = { side: 'M3 7h9v10H3zM12 7h9v10h-9z', above: 'M5 12h14v9H5zM5 3h14v9H5zM9 21v-3h3v-3h3v-3', below: 'M5 3h14v9H5zM5 12h14v9H5zM9 21v-3h3v-3h3v-3' };
 const OWN: Record<AnnexPlace, string> = { side: 'M3 7h9v10H3z', above: 'M5 12h14v9H5z', below: 'M5 3h14v9H5z' };
 
@@ -20,7 +20,7 @@ export function AnnexCard() {
           return (
             <button key={place} type="button" className="annex-item" aria-pressed={own !== undefined} aria-current={selection.type === 'annex' && selection.id === own?.id ? true : undefined} title={hint} aria-label={hint}
               onClick={() => (own ? select({ type: 'annex', id: own.id }) : addAnnex(place))}>
-              <AnnexIcon place={place} /><span>{t(`annex.short.${place}`)}</span><i>{own ? (now ? `${now.tempC.toFixed(1).replace('.', ',')}°` : '✓') : '+'}</i>
+              <AnnexIcon place={place} /><span>{t(`annex.short.${place}`)}</span><i>{own ? (now ? `${num(now.tempC, 1)}°` : '✓') : '+'}</i>
             </button>
           );
         })}

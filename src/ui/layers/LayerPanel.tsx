@@ -1,6 +1,6 @@
 import editor from '../../../config/editor.json';
 import type { Cleaning, DepositView, DisplaySpec, SliceAxis } from '../../contracts';
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { AirBody } from '../air/AirPanel';
 import { ComfortBody } from '../comfort/ComfortPanel';
 import { CheckField, SelectField } from '../controls/fields';
@@ -56,7 +56,7 @@ function DustBody({ on }: { on: boolean }) {
       {on && display.scalar === 'iso' ? (
         <div className="field">
           <div className="layer-row">
-            <label htmlFor="iso-level">{isoAuto ? t('display.isoAutoLevel') : t('display.isoLevel', { value: isoValue.toFixed(1), unit: t('unit.ugm3') })}</label>
+            <label htmlFor="iso-level">{isoAuto ? t('display.isoAutoLevel') : t('display.isoLevel', { value: dec(isoValue, 1), unit: t('unit.ugm3') })}</label>
             <HelpTip text={t('help.display.iso')} />
           </div>
           <CheckField label={t('display.isoAuto')} checked={isoAuto} onChange={(auto) => actions.setDisplay({ isoPm25: auto ? AUTO_LEVEL : isoMid })} />

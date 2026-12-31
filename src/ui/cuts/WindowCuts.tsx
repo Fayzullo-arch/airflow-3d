@@ -3,12 +3,12 @@ import type { Opening } from '../../contracts';
 import { t } from '../../i18n';
 import { DepthGrip, Stage, VIEW, type Depth, type Level } from './Scene';
 
-const { inner: X } = VIEW.window, TOP = 16, FW = 54, FH = 38, TILT = 0.2; // old yuz: X dan o'ngga, eni FW, bo'yi FH; qiyalik TILT
-const LANES = [[27, 12], [2, 8], [2, 24], [27, 29]], ORDER = [1, 0, 2, 3], GAP = [2.4, 1.6, 1, 0.6, 0], AIR = [2.6, 2.2, 1.8, 1.4]; // havo yo'llari: qaysi chokdan kiradi
+const { inner: X } = VIEW.window, TOP = 16, FW = 54, FH = 38, TILT = 0.2; // front face: right of X, width FW, height FH; tilt TILT
+const LANES = [[27, 12], [2, 8], [2, 24], [27, 29]], ORDER = [1, 0, 2, 3], GAP = [2.4, 1.6, 1, 0.6, 0], AIR = [2.6, 2.2, 1.8, 1.4]; // air paths: which joint they enter through
 const levelOf = (chambers: number): Level => (chambers === 5 ? 0 : chambers > 2 ? 1 : 2);
 const uniform = <T,>(list: T[]): T | null => (list.length && list.every((v) => v === list[0]) ? list[0] : null);
 
-// Suriladigan qalinlikdan yoki saqlangan derazalardan profil; mixed = guruhda har xil
+// Profile from the dragged depth or from the saved windows; mixed = different in the group
 export interface WindowLook extends WindowProfile { mixed: boolean; level: Level; word: string }
 export function windowLook(list: Opening[], depth: Depth): WindowLook {
   const chambers = uniform(list.map((o) => o.chambers ?? 3)), glazing = uniform(list.map((o) => o.glazing)), known = !depth.moved && chambers && glazing;
@@ -16,7 +16,7 @@ export function windowLook(list: Opening[], depth: Depth): WindowLook {
   return { ...made, mixed, level: levelOf(made.chambers), word: t(mixed ? 'level.window.mixed' : `level.window.${made.chambers}`) };
 }
 
-// Xona ichidan burchak ostida ko'ringan deraza: chap yoni = qalinligi, choklaridan tashqi havo o'tadi yoki qaytadi
+// Window seen at an angle from inside the room: left side = its depth, outdoor air passes or turns back at the joints
 function WindowShape({ chambers, px }: { chambers: number; px: number }) {
   const open = LANES.length + 1 - chambers, lift = TILT * px, sash = (x: number) => (
     <g key={x} transform={`translate(${x} 3.5)`}>
@@ -56,7 +56,7 @@ export function WindowCut({ look, depth }: { look: WindowLook; depth: Depth }) {
   return <DepthGrip depth={depth}><Stage part="window" px={depth.px} level={look.level} knobY={TOP + FH - 5 - TILT * depth.px}><WindowShape chambers={look.chambers} px={depth.px} /></Stage></DepthGrip>;
 }
 
-// O'ng panelda: katta jonli rasm, holati, izohi va belgilar ma'nosi
+// In the right panel: a large live picture, state, note and meaning of the marks
 export function WindowFigure({ look, depth }: { look: WindowLook; depth: Depth }) {
   return (
     <figure className="cut-figure">

@@ -13,8 +13,8 @@ const ok = (edit: Edit): Project => { if ('error' in edit) throw new Error(edit.
 const base = (): Project => ({ ...newProject(), openings: [], heaters: [], objects: [] });
 const last = <T>(list: T[]): T => list[list.length - 1];
 
-describe('yangi mebel va jihozlar', () => {
-  it('burchak skameykasi har xona burchagiga yopishadi, stol uning ichiga sig‘adi', () => {
+describe('new furniture and devices', () => {
+  it('the corner bench snaps to every room corner, a table fits inside it', () => {
     let p = ok(addObject(base(), 'bench', 'bench'));
     const walls = wallsOf(shapeToPoints(p.room.shape));
     expect(cornersOf(walls)).toHaveLength(4);
@@ -29,7 +29,7 @@ describe('yangi mebel va jihozlar', () => {
     expect(hasCollision({ ...p, objects: [...p.objects, table] }, shapeToPoints(p.room.shape))).toBe(false);
     expect(hasCollision({ ...p, objects: [...p.objects, { ...table, pos: [0.6, 0, 4.1] }] }, shapeToPoints(p.room.shape))).toBe(true);
   });
-  it('divan burchakli bo‘ladi va qaytadi; ichki burchagi voxelda bo‘sh', () => {
+  it('the sofa becomes a corner one and back; its inner corner is empty in the voxels', () => {
     let p = ok(addObject(base(), 'sofa', 'sofa'));
     const id = last(p.objects).id;
     p = ok(updateObject(p, id, { corner: 'left' }));
@@ -41,7 +41,7 @@ describe('yangi mebel va jihozlar', () => {
     p = ok(updateObject(p, id, { corner: undefined }));
     expect([last(p.objects).corner, last(p.objects).size[2]]).toEqual([undefined, 0.9]);
   });
-  it('televizor: 5 diagonal, o‘lchami 16:9, quvvati oshadi, issiqlik faqat ekrandan', () => {
+  it('TV: 5 diagonals, 16:9, the power grows, heat comes only from the screen', () => {
     let p = ok(addHeater(base(), 'tv', 'tv')), power = 0;
     for (const inch of editor.tv.inches as TvInch[]) {
       p = ok(updateHeater(p, last(p.heaters).id, { tvInch: inch }));
@@ -57,14 +57,14 @@ describe('yangi mebel va jihozlar', () => {
     const hung = last(ok(updateHeater(p, last(p.heaters).id, { tvInch: 43, stand: false })).heaters);
     expect([hung.pos[1], heaterParts(hung)?.body.length]).toEqual([editor.tv.wallY, 0]);
   });
-  it('lyustra shiftda, bra devorda, shift balandligi bilan ko‘tariladi', () => {
+  it('the chandelier is on the ceiling, the sconce on a wall, they rise with the ceiling height', () => {
     let p = ok(addHeater(ok(addHeater(base(), 'lamp', 'lamp')), 'sconce', 'sconce'));
     expect(p.heaters[0].pos[1] + p.heaters[0].size[1]).toBeCloseTo(2.7, 6);
     expect(Math.min(p.heaters[1].pos[0], 4 - p.heaters[1].pos[0], p.heaters[1].pos[2], 5 - p.heaters[1].pos[2])).toBeCloseTo(0.06, 6);
     p = refit({ ...p, room: { ...p.room, height: 3.2 } });
     expect(p.heaters[0].pos[1] + p.heaters[0].size[1]).toBeCloseTo(3.2, 6);
   });
-  it('devor ichidagi shkaf: xona kataklari o‘zgarmaydi, derazaga tushmaydi, chiqarilsa xonaga qaytadi', () => {
+  it('wardrobe inside the wall: the room cells do not change, it avoids windows, taken out it returns to the room', () => {
     const empty = ok(addOpening(base(), 'window')), p = ok(addObject(empty, 'wardrobe', 'wardrobe-niche')), box = last(p.objects), walls = wallsOf(shapeToPoints(p.room.shape));
     const niche = nicheOf(box, walls), window = p.openings[0];
     expect(niche).not.toBeNull();
@@ -73,7 +73,7 @@ describe('yangi mebel va jihozlar', () => {
     expect('project' in onWindow && validateProject(onWindow.project)?.code).toBe('collision');
     expect(last(ok(updateObject(p, box.id, { recessed: false })).objects).recessed).toBeUndefined();
   });
-  it('tumbalar karavotning ikki yoniga qo‘yiladi', () => {
+  it('nightstands go to both sides of the bed', () => {
     let p = ok(addObject(base(), 'bed', 'bed'));
     p = ok(addObject(ok(addObject(p, 'nightstand', 'nightstand')), 'nightstand', 'nightstand'));
     const [bed, a, b] = p.objects, off = bed.size[0] / 2 + a.size[0] / 2;

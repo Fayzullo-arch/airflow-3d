@@ -3,7 +3,7 @@ import { Color, MOUSE, PerspectiveCamera, Quaternion, Vector3, type Scene } from
 import editor from '../../../config/editor.json';
 import type { Project, Vec3 } from '../../contracts';
 import { houseBox } from '../../annex/plan';
-import { t } from '../../i18n';
+import { live, t } from '../../i18n';
 import { createCompass } from './compass';
 
 export type ViewKind = 'top' | 'side' | 'orbit';
@@ -72,21 +72,24 @@ export function createCameraRig(host: HTMLElement, canvas: HTMLCanvasElement, sc
   const tools = document.createElement('div');
   tools.className = 'view-tools';
   tools.setAttribute('role', 'toolbar');
-  tools.setAttribute('aria-label', t('tools.label'));
+  const texts = [live(() => tools.setAttribute('aria-label', t('tools.label')))];
   const tool = (key: keyof typeof TOOL_ICONS, run: () => void) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.addEventListener('click', run);
     tools.append(button);
-    return (icon: keyof typeof TOOL_ICONS = key) => {
+    let icon = key;
+    const show = () => {
       button.innerHTML = TOOL_ICONS[icon];
       button.title = t(`tools.${icon}`);
       button.setAttribute('aria-label', button.title);
     };
+    texts.push(live(show));
+    return (next: keyof typeof TOOL_ICONS) => { icon = next; show(); };
   };
-  tool('zoomIn', () => zoom(c.zoomStep))();
-  tool('zoomOut', () => zoom(1 / c.zoomStep))();
-  tool('fit', fit)();
+  tool('zoomIn', () => zoom(c.zoomStep));
+  tool('zoomOut', () => zoom(1 / c.zoomStep));
+  tool('fit', fit);
   const toggleFull = () => void (document.fullscreenElement ? document.exitFullscreen() : (host.closest('.viewport-wrap') ?? host).requestFullscreen()).catch(() => undefined);
   const fullIcon = tool('full', toggleFull);
   const onFull = () => fullIcon(document.fullscreenElement?.contains(host) && document.fullscreenElement !== document.documentElement ? 'exitFull' : 'full');
@@ -101,10 +104,8 @@ export function createCameraRig(host: HTMLElement, canvas: HTMLCanvasElement, sc
   const wrap = document.createElement('div'), stage = document.createElement('div'), box = document.createElement('div'), home = document.createElement('button');
   wrap.className = 'view-cube';
   wrap.setAttribute('role', 'group');
-  wrap.setAttribute('aria-label', t('cube.label'));
   wrap.style.setProperty('--cube', `${c.cubePx}px`);
   stage.className = 'view-cube-stage';
-  stage.title = `${t('help.cube')}\n${t('help.mouse')}`;
   box.className = 'view-cube-box';
   for (const f of FACES) {
     const face = document.createElement('div');
@@ -116,7 +117,7 @@ export function createCameraRig(host: HTMLElement, canvas: HTMLCanvasElement, sc
       cell.className = center ? 'view-cube-cell view-cube-center' : 'view-cube-cell';
       cell.dataset.dir = dir.toArray().join(',');
       if (center) {
-        cell.textContent = t(`cube.${f.key}`);
+        texts.push(live(() => { cell.textContent = t(`cube.${f.key}`); }));
         cell.setAttribute('type', 'button');
       }
       cell.addEventListener('click', () => go(dir, controls.target.clone(), camera.position.distanceTo(controls.target), false));
@@ -129,8 +130,12 @@ export function createCameraRig(host: HTMLElement, canvas: HTMLCanvasElement, sc
   box.addEventListener('pointerleave', () => hot(undefined));
   home.type = 'button';
   home.className = 'view-cube-home';
-  home.title = t('cube.home');
-  home.setAttribute('aria-label', home.title);
+  texts.push(live(() => {
+    wrap.setAttribute('aria-label', t('cube.label'));
+    stage.title = `${t('help.cube')}\n${t('help.mouse')}`;
+    home.title = t('cube.home');
+    home.setAttribute('aria-label', home.title);
+  }));
   home.innerHTML = HOME_ICON;
   home.addEventListener('click', () => setView('orbit'));
   const compass = createCompass();
@@ -171,6 +176,7 @@ export function createCameraRig(host: HTMLElement, canvas: HTMLCanvasElement, sc
     },
     dispose() {
       themeWatch.disconnect();
+      texts.forEach((off) => off());
       document.removeEventListener('fullscreenchange', onFull);
       window.removeEventListener('keydown', onKey);
       controls.dispose();

@@ -11,7 +11,7 @@ export const clamp = (value: number, [min, max]: readonly [number, number]): num
 const EPS = 1e-9;
 
 const traced = new WeakMap<RoomShape, Vec2[]>();
-// Tayyor burchaklari bilan berilgan shakl (ko'zgudek qo'yilgan qo'shni xona): shapeToPoints shu nuqtalarni qaytaradi
+// A shape given by ready corners (mirrored neighboring room): shapeToPoints returns these points
 export function tracedShape(shape: RoomShape, points: Vec2[]): RoomShape {
   const made = { ...shape };
   traced.set(made, points);

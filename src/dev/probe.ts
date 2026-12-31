@@ -206,12 +206,12 @@ export function mountProbe(host: ProbeHost): void {
     void task().then((value) => { fsLog[key] = value; }, (error) => { fsLog[key] = `xato: ${String(error)}`; }).then(() => show(last));
   };
   button('Adapter', go('info'));
-  button('O‘lchov', go('bench'));
-  button('Yuklama 60 s', go('stress'));
-  button('To‘liq', go('all'));
+  button('Measure', go('bench'));
+  button('Load 60 s', go('stress'));
+  button('Full', go('all'));
   button('device.lost', go('lost'));
-  button('Saqlash sinovi', guard('save', () => saveText('airflow-probe.json', pre.textContent ?? '')));
-  button('Ochish sinovi', guard('open', async () => { const r = await openText(); return { via: r.via, chars: r.text.length }; }));
+  button('Save test', guard('save', () => saveText('airflow-probe.json', pre.textContent ?? '')));
+  button('Load test', guard('open', async () => { const r = await openText(); return { via: r.via, chars: r.text.length }; }));
   box.append(row, canvas, pre);
   host.root.appendChild(box);
   box.dataset.status = 'idle';

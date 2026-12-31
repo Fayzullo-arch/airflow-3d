@@ -5,7 +5,7 @@ import { t } from '../../i18n';
 import { useActions } from '../hooks';
 
 const CARDS: ('empty' | TemplateKind)[] = ['empty', 'living', 'bedroom', 'kitchen'];
-const CLOSE = 'M6 6l12 12M18 6 6 18', fmt = (value: number) => String(value).replace('.', ',');
+const CLOSE = 'M6 6l12 12M18 6 6 18';
 const picture = (id: string) => `${import.meta.env.BASE_URL}assets/templates/${id}.webp`;
 
 export function TemplateDialog({ onClose }: { onClose(): void }) {
@@ -16,7 +16,7 @@ export function TemplateDialog({ onClose }: { onClose(): void }) {
     el.showModal();
     el.querySelector<HTMLElement>('.template-card')?.focus();
   }, []);
-  const close = () => dialog.current?.close(); // fokus ochgan tugmaga qaytadi
+  const close = () => dialog.current?.close(); // focus returns to the button that opened it
   const choose = (id: 'empty' | TemplateKind) => {
     if (id === 'empty') actions.newProject();
     else actions.openTemplate(id);
@@ -40,7 +40,7 @@ export function TemplateDialog({ onClose }: { onClose(): void }) {
               <li key={id}>
                 <button type="button" className="template-card" onClick={() => choose(id)}>
                   <img src={picture(id)} alt="" width={320} height={200} />
-                  <strong>{t(`template.${id}`)}{shape ? <span>{t('template.size', { w: fmt(shape.w), d: fmt(shape.d) })}</span> : null}</strong>
+                  <strong>{t(`template.${id}`)}{shape ? <span>{t('template.size', { w: shape.w, d: shape.d })}</span> : null}</strong>
                   <small>{t(`template.text.${id}`)}</small>
                 </button>
               </li>

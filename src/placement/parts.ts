@@ -13,7 +13,7 @@ export function boxOf({ pos, size, rotY }: Placed): Box {
   return { min: [pos[0] - ex / 2, pos[1], pos[2] - ez / 2], max: [pos[0] + ex / 2, pos[1] + size[1], pos[2] + ez / 2] };
 }
 
-export interface Part { size: Vec3; at: Vec3 } // ob'ekt ichida: at = bo'lak markazi (x, z) va pastki y, m
+export interface Part { size: Vec3; at: Vec3 } // inside the object: at = center of the part (x, z) and bottom y, m
 export const isShelf = (o: { kind: string; catalogId?: string }): boolean => o.kind === 'wardrobe' && o.catalogId === editor.shelf.catalogId;
 
 export function shelfParts([w, h, d]: Vec3): Part[] {
@@ -35,7 +35,7 @@ const corners = (w: number, d: number, size: Vec3, inset: number): Part[] =>
 
 type Shaped = { kind: string; catalogId?: string; size: Vec3; corner?: CornerSide; seatM?: number };
 
-// Burchakli o'rindiq: orqasi -z va (left) -x tomonda; s = har qism chuqurligi. corner yo'q bo'lsa to'g'ri.
+// Corner seat: back at -z and (left) -x; s = depth of each part. Straight if corner is absent.
 function runs([w, h, d]: Vec3, corner: CornerSide | undefined, s: number, q: { back: number; arm: number; seatTop: number; armTop: number; leg: number }): Part[] {
   const { back, arm, seatTop, armTop, leg } = q, seat = seatTop - leg, sit = s - back;
   if (!corner) return [{ size: [w, h, back], at: [0, 0, -d / 2 + back / 2] }, { size: [w, seat, d - back], at: [0, leg, back / 2] }];
@@ -67,7 +67,7 @@ export function objectParts(o: Shaped): Part[] | null {
     return body === h ? [base] : [base, { size: [w * p.mirrorShare, h - body, p.mirrorM], at: [0, body, -d / 2 + p.mirrorM / 2] }];
   }
   if (o.kind === 'plant') {
-    const p = editor.parts.plant, pot = small * p.potShare, potH = Math.min(p.potM, h / 2); // barglari havoni to'smaydi
+    const p = editor.parts.plant, pot = small * p.potShare, potH = Math.min(p.potM, h / 2); // leaves do not block the air
     return [{ size: [pot, potH, pot], at: [0, 0, 0] }, { size: [p.stemM, h * p.stemShare - potH, p.stemM], at: [0, potH, 0] }];
   }
   if (o.kind === 'bench') {
@@ -120,7 +120,7 @@ export function tvLayout(inch: TvInch, stand: boolean): TvLayout {
   return { panel, panelY: base[1] + t.footM, stand: base, size: [Math.max(base[0], panel[0]), base[1] + t.footM + panel[1], base[2]], powerW };
 }
 
-// Isitgich bo'laklari: heat = issiqlik beradigan qism, body = oddiy qattiq qism (tumba, osma)
+// Heater parts: heat = the part that gives heat, body = an ordinary solid part (stand, hanger)
 export function heaterParts(h: Heater): { heat: Part[]; body: Part[] } | null {
   const [w, height, d] = h.size;
   if (h.kind === 'tv') {

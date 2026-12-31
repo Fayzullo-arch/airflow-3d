@@ -13,8 +13,8 @@ const ok = (e: Edit): Project => {
   return e.project;
 };
 
-describe('ventilyatorli qurilmalar', () => {
-  it('noutbuk stolga, konditsioner devorga xonaga qarab joylashadi', () => {
+describe('devices with a fan', () => {
+  it('a laptop goes on a table, an air conditioner on a wall facing the room', () => {
     let p = newProject();
     p = { ...p, room: { ...p.room, shape: { kind: 'rect', w: 3.2, d: 3.2 }, height: 2.7 }, openings: [], objects: [], heaters: [] };
     p = ok(addObject(p, 'table'));
@@ -28,7 +28,7 @@ describe('ventilyatorli qurilmalar', () => {
     expect(ac.pos[0] + front[0] * 0.5 > 0 && ac.pos[0] + front[0] * 0.5 < 3.2 && ac.pos[2] + front[1] * 0.5 > 0 && ac.pos[2] + front[1] * 0.5 < 3.2).toBe(true);
   });
 
-  it('konditsioner sovuq havoni pastga, PC orqaga, stol ustidagi noutbuk orqa-tepaga issiq havo chiqaradi; massa saqlanadi', () => {
+  it('an air conditioner blows cold air down, a PC backwards, a laptop on a table hot air back and up; mass is conserved', () => {
     const base = newProject(), dx = 0.16;
     const p: Project = {
       ...base, openings: [],
@@ -58,7 +58,7 @@ describe('ventilyatorli qurilmalar', () => {
     expect(Math.max(...lap)).toBeGreaterThan(20.3);
   });
 
-  it('ventilyatsiya teshigi shiftga va devorga joylashadi, yangi eshikda 1 sm tirqish', () => {
+  it('a vent opening goes on the ceiling or a wall, a new door has a 1 cm gap', () => {
     let p = newProject();
     p = { ...p, room: { ...p.room, shape: { kind: 'rect', w: 3.2, d: 3.2 }, height: 2.7 }, openings: [], objects: [], heaters: [] };
     p = ok(addObject(p, 'vent', 'vent'));
@@ -73,7 +73,7 @@ describe('ventilyatorli qurilmalar', () => {
     expect(validateProject(p)).toBeNull();
   });
 
-  it('tabiiy tortish: sarf formulaga teng, tor tirqishda kamayadi, ochiq deraza va shamol bilan oshadi, yozda teskari; massa saqlanadi', () => {
+  it('natural draft: the flow equals the formula, is smaller with a narrow gap, larger with an open window and wind, reversed in summer; mass is conserved', () => {
     const base = newProject(), dx = 0.16, v = physics.room.vent, cd = physics.lbm.portCd;
     const make = (gapCm: number, windowOpen = 0, outC = 0, wind = 0): Project => ({
       ...base, heaters: [],
@@ -116,7 +116,7 @@ describe('ventilyatorli qurilmalar', () => {
     expect(half.outflow / formula(0.0045)).toBeCloseTo(1, 3);
     expect(half.outflow).toBeLessThan(0.75 * one.outflow);
     const open = run(make(1, 50));
-    const level = Math.sqrt((3 + 2.7 - 1.5) / (3 + 2.7)); // ochiq deraza neytral sathni o'z o'rtasiga (1,5 m) ko'taradi
+    const level = Math.sqrt((3 + 2.7 - 1.5) / (3 + 2.7)); // an open window raises the neutral level to its own middle (1.5 m)
     expect(open.outflow / formula(0.009 + 0.25)).toBeGreaterThan(level - 0.01);
     expect(open.outflow / formula(0.009 + 0.25)).toBeLessThan(1);
     expect(open.inflow).toBeLessThan(open.outflow);
@@ -151,7 +151,7 @@ describe('ventilyatorli qurilmalar', () => {
   });
 
 
-  it('yelvizak: shamol qarama-qarshi ochiq derazalar orasida oqim hosil qiladi, tezlik cheklangan, shamolsiz oqim yo‘q', () => {
+  it('cross-draft: wind drives a flow between opposite open windows, the speed is limited, no flow without wind', () => {
     const base = newProject(), dx = 0.16, cap = physics.room.vent.portCapMs;
     const make = (wind: number): Project => ({
       ...base, heaters: [], objects: [],
@@ -185,8 +185,8 @@ describe('ventilyatorli qurilmalar', () => {
 
 });
 
-describe('puflash tezligi', () => {
-  it('konditsioner tirqishidan chiqish: sarf saqlanadi, impuls haqiqiy tezlik bilan (sifatga bog‘liq emas)', () => {
+describe('blowing speed', () => {
+  it('outflow of an air conditioner slot: the flow is conserved, the momentum has the real speed (does not depend on the quality)', () => {
     const base = newProject(), p: Project = {
       ...base, openings: [], objects: [], room: { ...base.room, shape: { kind: 'rect', w: 3.2, d: 3.2 }, height: 2.7 },
       env: { ...base.env, windSpeed: 0, outdoorTempC: 20, indoorStartC: 20, infiltrationAch: 0 },

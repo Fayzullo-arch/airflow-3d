@@ -4,7 +4,7 @@ import { CX, CY, CZ, OPP, Q, WT, cpuStep, initEquilibrium, totalMass, type Grid 
 const grid: Grid = [16, 16, 16];
 
 describe('D3Q19', () => {
-  it('og‘irliklar va qarama-qarshi yo‘nalishlar to‘g‘ri', () => {
+  it('the weights and opposite directions are correct', () => {
     expect(WT.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 12);
     for (let q = 0; q < Q; q++) {
       expect(CX[OPP[q]]).toBe(-CX[q] + 0);
@@ -12,7 +12,7 @@ describe('D3Q19', () => {
       expect(CZ[OPP[q]]).toBe(-CZ[q] + 0);
     }
   });
-  it('massa saqlanadi va qopqoq oqimni harakatga keltiradi', () => {
+  it('mass is conserved and the lid sets the flow in motion', () => {
     let a = initEquilibrium(grid), b: Float32Array = new Float32Array(a.length);
     const mass0 = totalMass(a);
     for (let step = 0; step < 50; step++) {
@@ -33,8 +33,8 @@ describe('D3Q19', () => {
   });
 });
 
-describe('16 bitli saqlash', () => {
-  it('f32 <-> f16: nisbiy xato <= 2^-11, nol, ishora va juda kichik sonlar', async () => {
+describe('16-bit storage', () => {
+  it('f32 <-> f16: relative error <= 2^-11, zero, sign and very small numbers', async () => {
     const { fromHalf, toHalf } = await import('../src/solver/lbm/solver');
     for (const v of [0.5, -0.5, 1e-3, -2.7e-3, 0.0123, 1, 3.14159, 6e-5]) expect(Math.abs(fromHalf(toHalf(v)) - v)).toBeLessThanOrEqual(Math.abs(v) * 2 ** -11);
     expect(fromHalf(toHalf(0))).toBe(0);

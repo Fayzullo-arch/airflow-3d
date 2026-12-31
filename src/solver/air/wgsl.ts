@@ -1,8 +1,8 @@
 import physics from '../../../config/physics.json';
 
-// A: dims = nx, ny, nz, n; y = band quyi va yuqori qatori, manba kataklari soni, 0; a = chang qadami vaqti (s), laminar D (panjara / qadam), k / Sc_t, k (oqim qadami);
-// l1, l2 = 1- va 2-daraja chegaralari: CO2 (tashqidan ortiq, ppm), yosh (s), PM2.5; l1.w = CO2 cheklovi; v = qo'shimcha soat (s), k CO2, k yosh (1/s), manba (ppm / s)
-// air: x = CO2 tashqi havodan ortig'i (ppm), y = havo yoshi (s). Tot.m = o'rtacha CO2, o'rtacha yosh, suyuq kataklar soni
+// A: dims = nx, ny, nz, n; y = lower and upper row of the band, number of source cells, 0; a = time of a dust step (s), laminar D (lattice / step), k / Sc_t, k (flow steps);
+// l1, l2 = level 1 and 2 limits: CO2 (above outdoor, ppm), age (s), PM2.5; l1.w = CO2 clamp; v = extra clock time (s), k CO2, k age (1/s), source (ppm / s)
+// air: x = CO2 above outdoor air (ppm), y = age of air (s). Tot.m = mean CO2, mean age, number of fluid cells
 const HEAD = `
 struct A { dims: vec4u, y: vec4u, a: vec4f, l1: vec4f, l2: vec4f, v: vec4f }
 struct Tot { a: vec4f, b: vec4f, c: vec4f, m: vec4f }
@@ -28,7 +28,7 @@ export const MOVE_WGSL = `${HEAD}
 @group(0) @binding(4) var<storage, read> flags: array<u32>;
 @group(0) @binding(5) var<storage, read> dsurf: array<DSurf>;
 @group(0) @binding(6) var<storage, read> surf: array<Surf>;
-@group(0) @binding(7) var<storage, read> sup: array<vec2f>; // yuza bo'yicha chiqayotgan havo (qurilma so'rgan havo o'rtachasi; tashqi havoda 0; qo'shni xona ulanishida uning qiymati)
+@group(0) @binding(7) var<storage, read> sup: array<vec2f>; // air leaving through a face (mean of the air drawn in by the device; 0 for outdoor air; its own value at a neighboring room link)
 @group(0) @binding(8) var<storage, read> tot: Tot;
 @compute @workgroup_size(8, 8, 4)
 fn main(@builtin(global_invocation_id) g: vec3u) {
@@ -87,7 +87,7 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   dst[i] = next;
 }`;
 
-// list: katak, qo'shiladigan CO2 (ppm / qadam, f32 bitlari)
+// list: cell, CO2 to add (ppm / step, f32 bits)
 export const EMIT_WGSL = `${HEAD}
 @group(0) @binding(1) var<storage, read_write> air: array<vec2f>;
 @group(0) @binding(2) var<storage, read> list: array<vec2u>;
@@ -98,7 +98,7 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   if (c.x < k.l1.w) { air[list[g.x].x] = vec2f(c.x + bitcast<f32>(list[g.x].y), c.y); }
 }`;
 
-// loops: ro'yxat boshi, soni, qurilmaning birinchi yuzasi, qismlar soni; faces: katak, yuza, yo'nalish (DIR)
+// loops: list start, count, first face of the device, number of parts; faces: cell, face, direction (DIR)
 export const LOOP_WGSL = `${HEAD}
 @group(0) @binding(1) var<storage, read> air: array<vec2f>;
 @group(0) @binding(2) var<storage, read> faces: array<vec4u>;
@@ -127,7 +127,7 @@ fn main(@builtin(workgroup_id) w: vec3u, @builtin(local_invocation_index) me: u3
   for (var q = 0u; q < l.w; q++) { sup[l.z + q] = mean; }
 }`;
 
-// rows: har (y, z) qator uchun yig'indi (o'rtachadan farqi, f32 aniqligi uchun); a = CO2, yosh, suyuq, band kataklari; b = chegaradan oshganlari: CO2, yosh, chang, 2-daraja; c = banddagi eng kattalari va daraja
+// rows: a sum for each (y, z) row (difference from the mean, for f32 accuracy); a = CO2, age, fluid cells, band cells; b = those above the limit: CO2, age, dust, level 2; c = largest values in the band and the level
 export const ROW_WGSL = `${HEAD}
 struct Row { a: vec4f, b: vec4f, c: vec4f }
 @group(0) @binding(1) var<storage, read> flags: array<u32>;
@@ -172,7 +172,7 @@ fn main(@builtin(local_invocation_index) me: u32) {
   tot.m = vec4f(tot.m.xy + r.a.xy / max(r.a.z, 1.0), r.a.z, 0.0);
 }`;
 
-// Tezlashtirilgan soat (PHYSICS.md 9): xona bo'yicha balans, joydagi ulush havo yoshiga mos
+// Accelerated clock (PHYSICS.md 9): balance over the room, the local share follows the age of air
 export const AHEAD_WGSL = `${HEAD}
 @group(0) @binding(1) var<storage, read> flags: array<u32>;
 @group(0) @binding(2) var<storage, read_write> air: array<vec2f>;
@@ -193,7 +193,7 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   air[i] = vec2f(select(c.x * to.x / max(m.x, 1e-6), c.x + (to.x - m.x) * share, to.x >= m.x), select(to.y, c.y * to.y / m.y, m.y > 1.0));
 }`;
 
-// heads: nafas zonasi kataklari; spans: boshi, soni; out: o'rtacha CO2, yosh, PM2.5, soni
+// heads: cells of the breathing zone; spans: start, count; out: mean CO2, age, PM2.5, count
 export const BREATH_WGSL = `${HEAD}
 @group(0) @binding(1) var<storage, read> heads: array<u32>;
 @group(0) @binding(2) var<storage, read> spans: array<vec2u>;
@@ -213,7 +213,7 @@ fn main(@builtin(workgroup_id) w: vec3u, @builtin(local_invocation_index) me: u3
   out[w.x] = vec4f(sum.xyz / max(sum.w, 1.0), sum.w);
 }`;
 
-// Hajm (volumeWorker katagi): vp = siyrak to'r va koeffitsient; a = daraja (band tashqarisida -1000), CO2, yosh, qattiq 1; u.x = PM2.5
+// Volume (a volumeWorker cell): vp = coarse grid and factor; a = level (-1000 outside the band), CO2, age, solid 1; u.x = PM2.5
 export const FOG_WGSL = `${HEAD}
 struct Cell { a: vec4f, u: vec4f }
 @group(0) @binding(1) var<storage, read> flags: array<u32>;
@@ -239,7 +239,7 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   cells[g.x + vp.x * (g.y + vp.y * g.z)] = Cell(vec4f(v.xyz, select(0.0, 1.0, n == 0u)), vec4f(v.w, 0.0, 0.0, 0.0));
 }`;
 
-// Sifat o'zgarganda: eski to'rdan uch chiziqli (cp.b = siljish eski katakda, w = dx_yangi / dx_eski; cp.od = eski o'lcham), suyuq qo'shni bo'lmasa o'rtacha
+// When the quality changes: trilinear from the old grid (cp.b = shift in old cells, w = dx_new / dx_old; cp.od = old size), the mean if there is no fluid neighbor
 export const CARRY_WGSL = `${HEAD}
 struct CP { od: vec4u, b: vec4f }
 @group(0) @binding(1) var<storage, read> oflag: array<u32>;
@@ -265,7 +265,7 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   air[g.x + k.dims.x * (g.y + k.dims.y * g.z)] = select(otot.m.xy, sum.xy / max(sum.z, 1e-30), sum.z > 0.0);
 }`;
 
-// Odam surilganda ochilgan katak: qiymat eng yaqin havo katagidan (carry/fill.ts ro'yxati)
+// A cell opened when a person moves: the value comes from the nearest air cell (list from carry/fill.ts)
 export const FILL_WGSL = `
 @group(0) @binding(0) var<storage, read> list: array<vec2u>;
 @group(0) @binding(1) var<storage, read_write> f: array<vec2f>;

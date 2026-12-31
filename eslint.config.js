@@ -1,7 +1,7 @@
 import tseslint from 'typescript-eslint';
 
-const uiMessage = 'src/ui: Three.js, WebGPU, solver va render importi taqiqlangan (CLAUDE.md 11).';
-const engineMessage = 'src/solver va src/render: React va UI importi taqiqlangan (CLAUDE.md 11).';
+const uiMessage = 'src/ui must not import Three.js, WebGPU, the solver or the renderer.';
+const engineMessage = 'src/solver and src/render must not import React or the UI.';
 const gpuGlobals = ['GPUDevice', 'GPUAdapter', 'GPUBuffer', 'GPUTexture', 'GPUCanvasContext', 'GPUBufferUsage', 'GPUTextureUsage', 'GPUShaderStage'];
 
 export default tseslint.config(

@@ -3,7 +3,7 @@ import editor from '../../config/editor.json';
 import physics from '../../config/physics.json';
 import type { VolumeRequest, VolumeResult } from '../app/volumeWorker';
 import type { AirStats, AnnexStats, PersonAir, Project, UiState } from '../contracts';
-import { t } from '../i18n';
+import { num, onLang, t } from '../i18n';
 import { headTop, isPerson } from '../people/body';
 import type { Store } from '../project/store';
 import { createIsoLayer } from '../render/field/surfaceLayers';
@@ -17,14 +17,14 @@ import { airVolume } from '../annex/plan';
 import { stepGas, type Gas } from '../zones/gas';
 import { createExchange, mixedAge, type Means } from './forecast';
 
-const cfg = editor.air, lim = physics.airq, num = (v: number, digits = 0) => v.toFixed(digits).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, digits ? '' : ' ');
+const cfg = editor.air, lim = physics.airq;
 export const ageText = (min: number): string => (min < 90 ? t('air.minutes', { n: Math.round(min) }) : t('air.hours', { n: num(min / 60, 1) }));
 export interface AirZones { setGrid(grid: VoxelGrid, project: Project): void; tick(): void; sync(state: UiState): void; check(): Promise<unknown> }
 
-export type Doors = () => { surface: number; id: string }[]; // qo'shni xona havosi kiradigan yuzalar
+export type Doors = () => { surface: number; id: string }[]; // faces where air from a neighboring room enters
 export function createAirZones(device: GPUDevice, view: View, store: Store, doors: Doors): AirZones {
   const air = createAir(device), exchange = createExchange(), badges = createBadges(), layers = cfg.tones.map((_, q) => createIsoLayer(cfg.renderOrder + q)), colors = cfg.tones.map((c) => new Color(c));
-  layers.forEach(({ mesh }) => Object.assign(mesh.material, { polygonOffset: true, polygonOffsetFactor: cfg.lift[0], polygonOffsetUnits: cfg.lift[1] })); // pol va devorga tutash yuzasi dog' bo'lib titramasin
+  layers.forEach(({ mesh }) => Object.assign(mesh.material, { polygonOffset: true, polygonOffsetFactor: cfg.lift[0], polygonOffsetUnits: cfg.lift[1] })); // keeps faces that touch the floor or a wall from flickering
   view.overlay.add(...layers.map((l) => l.mesh), badges.group);
   const worker = new Worker(new URL('../app/volumeWorker.ts', import.meta.url), { type: 'module' });
   let running = false, meta: VoxelMeta | null = null, people: PersonCells[] = [], volumeM3 = 0, wanted = false, shown = false, busy = false, short = false, id = 0, step = 0, lastStats = 0, lastVolume = 0, project: Project | null = null;
@@ -32,7 +32,7 @@ export function createAirZones(device: GPUDevice, view: View, store: Store, door
 
   const gases = new Map<string, Gas>();
   let gasClock = 0;
-  // Qo'shni xonalar: CO2 va havo yoshi; bizning xonaga kiradigan havo shu qiymatlar bilan keladi
+  // Neighboring rooms: CO2 and age of air; air entering our room carries these values
   const neighbours = (room: Gas, clockS: number, list: AnnexStats[]): AnnexStats[] => {
     const now = store.bridge.getState().project.room, { volumeM3: v } = airVolume(now), dt = Math.max(0, clockS - gasClock);
     gasClock = clockS;
@@ -41,7 +41,7 @@ export function createAirZones(device: GPUDevice, view: View, store: Store, door
     air.setSupply(doors().flatMap(({ surface, id }) => { const g = gases.get(id); return g ? [{ surface, ...g }] : []; }));
     return next;
   };
-  // Qo'shni xona orqali keladigan toza havo: ikki almashinuv ketma-ket ulangan (bizdan unga, undan tashqariga)
+  // Fresh air through a neighboring room: two exchanges in series (from us to it, from it to the outside)
   const through = (list: AnnexStats[]) => list.reduce((s, a) => s + (a.outM3h > 0 && a.outdoorM3h > 0 ? (a.outM3h * a.outdoorM3h) / (a.outM3h + a.outdoorM3h) : 0), 0) / Math.max(volumeM3, 1e-9);
 
   const draw = () => {
@@ -52,13 +52,14 @@ export function createAirZones(device: GPUDevice, view: View, store: Store, door
     badges.set(shown ? [...body, ...peaks] : []);
     view.invalidate();
   };
+  onLang(() => { draw(); void refresh(); });
   const clear = () => { layers.forEach((l) => l.clear()); peaks = []; id++; draw(); };
   worker.onmessage = ({ data: r }: MessageEvent<VolumeResult>) => {
     busy = false;
     if (!shown || r.id !== id || !r.comfort) return;
     const list = r.comfort;
     layers.forEach((layer, q) => {
-      const band = list[q - layers.length + list.length]; // hammasi zararli bo'lsa faqat to'q tuman keladi
+      const band = list[q - layers.length + list.length]; // if everything is harmful only the dark fog arrives
       if (band) layer.update(band.positions, band.normals, band.vertices, colors[q], cfg.opacity[q]);
       else layer.clear();
     });
@@ -102,7 +103,7 @@ export function createAirZones(device: GPUDevice, view: View, store: Store, door
     store.setStats({ air: statsOf(r), ...(annexes.length || gases.size ? { annexes: neighbours(r.after, now.clockS, store.bridge.getState().stats.annexes ?? []) } : {}) });
     draw();
   };
-  const settle = () => { if (busy) setTimeout(settle, 100); else void publish().then(refresh); }; // pauzada tuman va belgilar oxirgi holatni ko'rsatadi
+  const settle = () => { if (busy) setTimeout(settle, 100); else void publish().then(refresh); }; // when paused, the fog and labels show the last state
   const restart = () => { clock = { clockS: 0, simS: 0 }; was = null; exchange.reset(); gases.clear(); gasClock = 0; };
 
   return {

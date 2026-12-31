@@ -20,8 +20,8 @@ const base = (): Project => ({ ...newProject(), openings: [], heaters: [], objec
 const last = <T>(list: T[]): T => list[list.length - 1];
 const NEW: ObjectKind[] = ['chair', 'armchair', 'dresser', 'plant'];
 
-describe('tayyor xonalar', () => {
-  it.each(TEMPLATES)('%s: yaroqli, takror moslashda o‘zgarmaydi, fayldan qaytib o‘qiladi', (kind) => {
+describe('furnished rooms', () => {
+  it.each(TEMPLATES)('%s: valid, unchanged by fitting it again, reads back from a file', (kind) => {
     const p = templateProject(kind), ids = [...p.openings, ...p.heaters, ...p.objects].map((o) => o.id);
     expect(validateProject(p)).toBeNull();
     expect(new Set(ids).size).toBe(ids.length);
@@ -30,7 +30,7 @@ describe('tayyor xonalar', () => {
     for (const o of p.objects) expect(boxOf(o).max[1]).toBeLessThanOrEqual(p.room.height + 1e-6);
     expect(p.openings.map((o) => o.kind).sort()).toEqual(['door', 'window']);
   });
-  it.each(TEMPLATES)('%s: isitgich ishlaydi, eshik va deraza oldi ochiq, orqasi devordagi buyum devorda', (kind) => {
+  it.each(TEMPLATES)('%s: the heater works, door and window are free in front, objects with their back to a wall are at a wall', (kind) => {
     const p = templateProject(kind), walls = wallsOf(shapeToPoints(p.room.shape)), room = buildRoom(voxelize(p, 0.08), p), at = p.heaters.findIndex((h) => h.kind === 'radiator');
     expect(room.heaters[at].faces).toBeGreaterThan(20);
     const door = p.openings.find((o) => o.kind === 'door'), wall = walls[door?.wall ?? 0], mid = (door?.offset ?? 0) + (door?.width ?? 0) / 2, x = wall.a[0] + wall.t[0] * mid + wall.n[0] * 0.4, z = wall.a[1] + wall.t[1] * mid + wall.n[1] * 0.4;
@@ -42,7 +42,7 @@ describe('tayyor xonalar', () => {
       expect(gap).toBeLessThan(0.02);
     }
   });
-  it('do‘kon: shablon ochiladi, bitta Orqaga qaytaradi, hisob noldan', () => {
+  it('store: a template opens, one Undo brings the old room back, the calculation starts from zero', () => {
     const store = createStore(), { actions, getState } = store.bridge;
     actions.newProject('octagon');
     expect(store.renewed()).toBe(true);
@@ -57,14 +57,14 @@ describe('tayyor xonalar', () => {
       expect(getState().project).toEqual(before);
     }
   });
-  it('har shablon va buyum uchun matn va o‘lcham bor', () => {
+  it('every template and object has a text and a size', () => {
     for (const kind of ['empty', ...TEMPLATES]) for (const key of [`template.${kind}`, `template.text.${kind}`]) expect(uz[key as keyof typeof uz]).toBeTruthy();
     for (const kind of NEW) expect(catalog.find((c) => c.kind === kind)?.size).toEqual(editor.objects[kind as 'chair']);
   });
 });
 
-describe('yangi mebel', () => {
-  it('stullar stol atrofiga o‘zi joylashadi va tagiga qisman kiradi; stul stolni kesib o‘tolmaydi', () => {
+describe('new furniture', () => {
+  it('chairs place themselves around the table and go partly under it; a chair cannot cross the table', () => {
     let p = ok(addObject(base(), 'table', 'table-dining'));
     const table = p.objects[0], points = shapeToPoints(p.room.shape);
     for (let k = 0; k < 6; k++) p = ok(addObject(p, 'chair', 'chair'));
@@ -79,7 +79,7 @@ describe('yangi mebel', () => {
     expect(hasCollision({ ...p, objects: [table, inside] }, points)).toBe(true);
     expect(hasCollision({ ...p, objects: [table, { ...table, id: 'x' }] }, points)).toBe(true);
   });
-  it('odam stul va kresloga o‘tiradi, joyi o‘rindiq ustida', () => {
+  it('a person sits on a chair and an armchair, their place is above the seat', () => {
     for (const kind of ['chair', 'armchair'] as const) {
       let p = ok(addObject(base(), kind, kind));
       const host = last(p.objects);
@@ -90,7 +90,7 @@ describe('yangi mebel', () => {
       expect(Math.abs(person.pos[1])).toBeLessThan(0.03);
     }
   });
-  it('komod orqasi bilan devorga yopishadi, surilganda ham', () => {
+  it('the dresser snaps to a wall with its back, when dragged too', () => {
     let p = ok(addObject(base(), 'dresser', 'dresser'));
     const walls = wallsOf(shapeToPoints(p.room.shape));
     for (const [x, z] of [[2, 0.5], [3.6, 2.5], [2, 4.6], [0.3, 2.5]]) {
@@ -101,7 +101,7 @@ describe('yangi mebel', () => {
       expect(Math.min(box.min[0], box.min[2], 4 - box.max[0], 5 - box.max[2])).toBeLessThan(0.011);
     }
   });
-  it('bo‘laklari qutidan chiqmaydi va to‘rda to‘siq bo‘ladi; stul osti, oyna oldi va barglar havoga ochiq', () => {
+  it('its parts stay inside the box and are obstacles in the grid; the space under the chair, in front of the mirror and the leaves are open to air', () => {
     for (const id of ['chair', 'armchair', 'dresser', 'plant', 'table-coffee', 'table-dining']) {
       const item = catalog.find((c) => c.id === id), p = ok(addObject(base(), item?.kind as ObjectKind, id)), o = last(p.objects), box = boxOf(o);
       for (const part of objectParts(o) ?? []) {

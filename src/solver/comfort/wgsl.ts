@@ -1,5 +1,5 @@
-// K: dims = nx, ny, nz, n; y = to'piq, bosh, yuqori, pol ustidagi birinchi katak (y indeksi); a = m/s ga ko'paytma (dx / dt), namuna oralig'i (s), tau (s), 0
-// dr = tMax (C), vMin (m/s), daraja, a; lim = b, DR chegarasi (%), dT chegarasi (K), pol chegarasi (C)
+// K: dims = nx, ny, nz, n; y = ankle, head, top, first cell above the floor (y index); a = factor to m/s (dx / dt), sampling interval (s), tau (s), 0
+// dr = tMax (C), vMin (m/s), exponent, a; lim = b, DR limit (%), dT limit (K), floor limit (C)
 const K_WGSL = `
 struct K { dims: vec4u, y: vec4u, a: vec4f, dr: vec4f, lim: vec4f }
 @group(0) @binding(0) var<uniform> k: K;
@@ -23,7 +23,7 @@ fn cold(x: u32, z: u32) -> f32 {
   return k.lim.w - cs[at(x, max(k.y.w, 1u) - 1u, z)].z;
 }`;
 
-// cs: har katakka (<|u|> m/s, <|u|^2>, <T> C, yig'ilgan vaqt s)
+// cs: for each cell (<|u|> m/s, <|u|^2>, <T> C, collected time s)
 export const ACC_WGSL = `
 @group(0) @binding(1) var<storage, read> flags: array<u32>;
 @group(0) @binding(2) var<storage, read_write> cs: array<vec4f>;
@@ -35,7 +35,7 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   if (any(g >= k.dims.xyz)) { return; }
   let i = at(g.x, g.y, g.z);
   if (!fluid(flags[i])) {
-    if (g.y + 1u == k.y.w) { cs[i] = vec4f(0.0, 0.0, tin[i], 0.0); } // pol sirti harorati
+    if (g.y + 1u == k.y.w) { cs[i] = vec4f(0.0, 0.0, tin[i], 0.0); } // temperature of the floor surface
     return;
   }
   let s = length(mac[i].xyz) * k.a.x;
@@ -48,7 +48,7 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   cs[i] = next;
 }`;
 
-// out: 0 band kataklari, 1 DR > chegara, 2 ustunlar, 3 dT > chegara, 4 pol ustunlari, 5 sovuq pol, 6 max DR, 7 max dT, 8 min pol T + 300, 9 max yig'ilgan vaqt (f32 bitlari)
+// out: 0 band cells, 1 DR > limit, 2 columns, 3 dT > limit, 4 floor columns, 5 cold floor, 6 max DR, 7 max dT, 8 min floor T + 300, 9 max collected time (f32 bits)
 export const STATS_WGSL = `
 @group(0) @binding(1) var<storage, read> flags: array<u32>;
 @group(0) @binding(2) var<storage, read> cs: array<vec4f>;
@@ -90,7 +90,7 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   }
 }`;
 
-// Hajm: vp = siyrak to'r (cx, cy, cz) va koeffitsient f; a = (max DR %, max dT K, max sovuqlik K, qattiq 1), u = 0
+// Volume: vp = coarse grid (cx, cy, cz) and factor f; a = (max DR %, max dT K, max coldness K, solid 1), u = 0
 export const VOLUME_WGSL = `
 struct Cell { a: vec4f, u: vec4f }
 @group(0) @binding(1) var<storage, read> flags: array<u32>;

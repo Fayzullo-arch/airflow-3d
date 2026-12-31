@@ -5,7 +5,7 @@ import editor from '../../../config/editor.json';
 const cfg = editor.look.effects.shaft;
 export interface Shafts { node: ShaderNodeObject<Node>; sync(): void; setRoom(low: Vector3, high: Vector3): void; setHaze(haze: number): void; setShare(share: number): void }
 
-// Hajmiy yorug'lik: kamera nuri xona qutisi ichida steps ta bo'lakda yuriladi, har nuqtada quyosh soya xaritasi so'raladi; natija chorak piksellarda hisoblanib yumshatiladi
+// Light shafts: the camera ray is marched in `steps` pieces inside the room box, the sun's shadow map is sampled at every point; computed in quarter pixels and blurred
 export function createShafts(renderer: WebGPURenderer, depth: ShaderNodeObject<TextureNode>, camera: Camera, sun: DirectionalLight): Shafts {
   const blank = new DepthTexture(1, 1), low = uniform(new Vector3()), high = uniform(new Vector3(1, 1, 1)), matrix = uniform(new Matrix4()), tint = uniform(new Color()), dir = uniform(new Vector3(0, 1, 0)), gain = uniform(0), world = uniform(new Matrix4()), unproject = uniform(new Matrix4()), eye = uniform(new Vector3());
   blank.compareFunction = LessCompare;

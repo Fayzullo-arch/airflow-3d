@@ -1,6 +1,6 @@
 import type { Project, UiState } from '../contracts';
 import { validateProject } from '../geometry/objects';
-import { t } from '../i18n';
+import { dec, getLang, t } from '../i18n';
 
 interface WritableLike { write(data: string): Promise<void>; close(): Promise<void> }
 interface HandleLike { createWritable(): Promise<WritableLike>; getFile(): Promise<File> }
@@ -49,7 +49,7 @@ export async function openText(): Promise<{ via: 'picker' | 'input'; text: strin
     input.onchange = () => {
       const file = input.files?.[0];
       if (file) void file.text().then((text) => resolve({ via: 'input', text }));
-      else reject(new DOMException('fayl tanlanmadi', 'AbortError'));
+      else reject(new DOMException('no file chosen', 'AbortError'));
     };
     input.click();
   });
@@ -63,21 +63,27 @@ export function saveBlob(name: string, blob: Blob): void {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
+// Excel splits "a;2,5" in Uzbek and Russian Windows, "a,2.5" in English
+function csv(...cells: string[]): string {
+  const sep = getLang() === 'en' ? ',' : ';';
+  return cells.map((cell) => (cell.includes(sep) || cell.includes('"') ? `"${cell.replace(/"/g, '""')}"` : cell)).join(sep);
+}
+
 function airRows({ stats: { air }, project }: UiState): string[] {
-  const row = (name: string, value: number, digits: number, unit: string) => `${name};${value.toFixed(digits).replace('.', ',')};${unit}`, people = project.objects.filter((o) => o.kind === 'person');
+  const row = (name: string, value: number, digits: number, unit: string) => csv(name, dec(value, digits), unit), people = project.objects.filter((o) => o.kind === 'person');
   return air ? [
-    row(t('report.co2Max'), air.co2MaxPpm, 0, 'ppm'), row(t('report.co2Mean'), air.co2MeanPpm, 0, 'ppm'), row(t('report.o2Min'), air.o2MinPct, 2, '%'), row(t('report.ageMax'), air.ageMaxMin, 0, 'min'), row(t('report.ageMean'), air.ageMeanMin, 0, 'min'),
+    row(t('report.co2Max'), air.co2MaxPpm, 0, 'ppm'), row(t('report.co2Mean'), air.co2MeanPpm, 0, 'ppm'), row(t('report.o2Min'), air.o2MinPct, 2, '%'), row(t('report.ageMax'), air.ageMaxMin, 0, t('unit.min')), row(t('report.ageMean'), air.ageMeanMin, 0, t('unit.min')),
     ...air.people.map((p) => row(t('report.person', { n: people.findIndex((o) => o.id === p.id) + 1 }), p.co2Ppm, 0, 'ppm')),
   ] : [];
 }
 
 export function reportCsv(state: UiState): string {
-  const { stats, project } = state, num = (v: number, digits = 2) => v.toFixed(digits).replace('.', ',');
-  const row = (key: string, value: string, unit = '') => `${t(key)};${value};${unit}`;
+  const { stats, project } = state, num = (v: number, digits = 2) => dec(v, digits);
+  const row = (key: string, value: string, unit = '') => csv(t(key), value, unit);
   const lines = [
-    t('report.title'), t('report.disclaimer'), '',
+    csv(t('report.title')), csv(t('report.disclaimer')), '',
     t('report.summary'),
-    row('report.simTime', num(stats.simTimeS, 0), 's'),
+    row('report.simTime', num(stats.simTimeS, 0), t('unit.s')),
     row('report.quality', t(`quality.${stats.quality}`)),
     row('status.cells', String(stats.cells)),
     row('env.outdoor', num(project.env.outdoorTempC, 1), t('unit.c')),
@@ -89,8 +95,8 @@ export function reportCsv(state: UiState): string {
     row('dust.breath', num(stats.breathZonePm25), t('unit.ugm3')),
     row('dust.settle', num(stats.settleRateMgM2h, 4), t('unit.mgm2h')),
     ...(stats.air ? airRows(state) : []),
-    '', t('report.series'), `${t('report.colTime')};${t('report.colTemp')};${t('report.colPm')}`,
-    ...state.history.map((p) => `${num(p.t, 1)};${num(p.tempC)};${num(p.pm25)}`),
+    '', t('report.series'), csv(t('report.colTime'), t('report.colTemp'), t('report.colPm')),
+    ...state.history.map((p) => csv(num(p.t, 1), num(p.tempC), num(p.pm25))),
   ];
   return `﻿${lines.join('\r\n')}\r\n`;
 }
@@ -103,6 +109,6 @@ export function parseProject(text: string): Project {
   const data = JSON.parse(text) as Project;
   const ok = data?.version === 2 && typeof data.room === 'object' && data.room !== null && typeof data.env === 'object'
     && [data.openings, data.heaters, data.objects].every(Array.isArray);
-  if (!ok || validateProject(data)) throw new Error('loyiha yaroqsiz');
+  if (!ok || validateProject(data)) throw new Error('invalid project file');
   return data;
 }

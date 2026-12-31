@@ -16,7 +16,7 @@ const beam = (a: Vector3, b: Vector3, wide: number, material: Material): Mesh =>
   return mesh;
 };
 
-// Zina panjarasi ochiq tomonda: har pog'onaning ochiq chetidagi nuqta
+// Stair railing on the open side: a point at the open edge of every step
 function openSide(o: SceneObject, at: Vec3, yaw: number): Vec2 {
   const [w, , d] = o.size, m = o.flip ? -1 : 1, s = cfg.legM, e = look.railIn;
   if (o.stair === 'spiral') return [(w / 2 - e) * Math.cos(-yaw), (w / 2 - e) * Math.sin(-yaw)];
@@ -38,14 +38,14 @@ function hedge(o: SceneObject, project: Project, y: number, steel: Material): Me
   });
 }
 
-// Zina modeli o'z markaziga nisbatan; pastki qavatga tushadigani poldan pastda
+// Stair model relative to its own center; stairs to the lower storey are below the floor
 export function stairModel(o: SceneObject, project: Project): Group {
   const group = new Group(), rise = storeyM(project), base = isAbove(project) ? 0 : -rise, steel = keep('stair steel', () => matte(look.steel, 0.35, 0.8)), oak = wood(look.step), steps = stepsOf(o, rise);
   for (const { size, at, yaw } of steps) {
     const mesh = new Mesh(new BoxGeometry(...size), oak);
     mesh.position.set(at[0], base + at[1] + size[1] / 2, at[2]);
     mesh.rotation.y = yaw;
-    const proxy = new Mesh(new BoxGeometry(size[0], look.pickM, size[2]), oak); // pog'onalar orasidagi bo'shliqdan ham zina tanlanadi
+    const proxy = new Mesh(new BoxGeometry(size[0], look.pickM, size[2]), oak); // the stairs are also picked through the space between the steps
     proxy.position.copy(mesh.position).setY(base + at[1] + size[1] - look.pickM / 2);
     proxy.rotation.y = yaw;
     proxy.visible = false;
@@ -63,7 +63,7 @@ export function stairModel(o: SceneObject, project: Project): Group {
     mesh.position.y = base + pole.size[1] / 2;
     group.add(mesh);
   }
-  if (!pole) for (const side of o.stair === 'turn' ? [] : [-1, 1]) { // to'g'ri zina: ikki yon to'sini
+  if (!pole) for (const side of o.stair === 'turn' ? [] : [-1, 1]) { // straight stairs: the two side stringers
     const z = side * (o.size[2] / 2 - look.railIn), [a, b] = [steps[0], steps[steps.length - 1]].map((q) => new Vector3(q.at[0], base + q.at[1] - look.beamWide / 2, z));
     group.add(beam(a, b, look.beamWide, steel));
   }

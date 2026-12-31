@@ -1,13 +1,12 @@
 import editor from '../../../config/editor.json';
 import physics from '../../../config/physics.json';
 import type { AirStats, PersonAir, SceneObject } from '../../contracts';
-import { t } from '../../i18n';
+import { num, t } from '../../i18n';
 import { HelpTip } from '../controls/HelpTip';
 import { useActions, useUiState } from '../hooks';
 import { revealSection } from '../registry';
 
 const { levels, outdoorPpm } = physics.airq;
-const num = (v: number, digits = 0) => v.toFixed(digits).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, digits ? '' : ' ');
 const age = (min: number) => (min < 90 ? t('air.minutes', { n: Math.round(min) }) : t('air.hours', { n: num(min / 60, 1) }));
 const LUNGS = 'M12 3v8M12 8l-3 3M12 8l3 3M8.5 7C5 9 3 14 3 18.5c0 2 3.5 2 5 .5s1.5-3 1.5-6V8.5c0-1-.4-1.8-1-1.5zM15.5 7c3.5 2 5.5 7 5.5 11.5 0 2-3.5 2-5 .5s-1.5-3-1.5-6V8.5c0-1 .4-1.8 1-1.5z';
 
@@ -27,7 +26,7 @@ function Row({ kind, share, detail, help }: { kind: 'co2' | 'stale' | 'dust'; sh
     <div className={`comfort-row${bad ? ' comfort-bad' : ''}`}>
       <div className="comfort-text">
         <div className="comfort-title">{t(`air.${kind}`)} <HelpTip text={help} /></div>
-        <div className="comfort-value">{share === null ? t('comfort.wait') : bad ? t('air.share', { share: share < 0.1 ? '< 0,1' : num(share, 1) }) : t('air.fine')}</div>
+        <div className="comfort-value">{share === null ? t('comfort.wait') : bad ? t('air.share', { share: share < 0.1 ? `< ${num(0.1, 1)}` : num(share, 1) }) : t('air.fine')}</div>
         {detail ? <div className="comfort-detail">{detail}</div> : null}
       </div>
     </div>
@@ -40,7 +39,7 @@ export function AirChip({ air }: { air: PersonAir | undefined }) {
 }
 export const breathText = (p: PersonAir) => t('air.breath', { co2: num(p.co2Ppm), o2: num(p.o2Pct, 1), age: age(p.ageMin) });
 
-// Havo hamma joyda bir xil: "eng xavfli 10 %" ajralmaydi, tuman bo'sh qoladi
+// The air is the same everywhere: there is no "worst 10 %", the fog stays empty
 const even = (a: AirStats) => a.ageMaxMin - a.ageMeanMin < editor.air.evenMin && a.co2MaxPpm - a.co2MeanPpm < editor.air.evenPpm;
 export function AirBody() {
   const a: AirStats | undefined = useUiState((s) => s.stats.air), started = useUiState((s) => s.stats.step > 0), slow = useUiState((s) => s.settings.timeScale === 'sec'), objects = useUiState((s) => s.project.objects);

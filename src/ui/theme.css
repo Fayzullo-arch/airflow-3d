@@ -66,7 +66,9 @@ html, body, #root { height: 100%; margin: 0; }
 .topbar { display: flex; align-items: center; gap: 16px; padding: 6px 16px; background: var(--surface); border-bottom: 1px solid var(--border); }
 .topbar h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; white-space: nowrap; }
 .topbar h1 .icon { width: 28px; height: 28px; color: var(--accent); stroke-width: 2.4; }
-.topbar > h1, .topbar > :last-child { flex: none; }
+.topbar > h1, .topbar > .lang-select, .topbar > :last-child { flex: none; }
+.lang-select { width: auto; height: 32px; cursor: pointer; }
+.topbar > .lang-select + * { margin-left: -8px; }
 .sim-actions { display: flex; gap: 6px; align-items: center; }
 .sim-actions button:not(.icon-button) { display: inline-flex; align-items: center; gap: 6px; padding: 5px 14px; }
 .sim-actions button.primary { min-width: 160px; justify-content: center; font-weight: 600; background: var(--primary-bg); color: var(--primary-text); }

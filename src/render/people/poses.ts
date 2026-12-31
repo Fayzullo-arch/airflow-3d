@@ -3,32 +3,32 @@ import editor from '../../../config/editor.json';
 import { catalogItem } from '../../catalog';
 import type { PersonPose, Project, SceneObject, Selection } from '../../contracts';
 import { boxOf, type Box } from '../../geometry/objects';
-import { t } from '../../i18n';
+import { live, t } from '../../i18n';
 import { POSES, isPerson, poseOf } from '../../people/body';
 
 const { gapPx, edgePx } = editor.poseBar;
 export interface PoseBar { sync(project: Project, selection: Selection): void }
 
-// Tanlangan odam yonidagi 3 tugma: tik, o'tirgan, yotgan; joyi har kadrda odam qutisining ekrandagi chetidan olinadi
+// 3 buttons next to the selected person: stand, sit, lie; every frame the position is taken from the screen edge of the person's box
 export function createPoseBar(host: HTMLElement, view: { overlay: Group; invalidate(): void }, edit: (id: string, patch: Partial<SceneObject>) => void): PoseBar {
   const bar = document.createElement('div'), point = new Vector3();
   let box: Box | null = null, id = '';
   const buttons = POSES.map((pose): [PersonPose, HTMLButtonElement] => {
-    const button = document.createElement('button'), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    const button = document.createElement('button'), text = document.createTextNode(''), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     button.type = 'button';
-    button.title = t(`person.${pose}`);
     svg.setAttribute('viewBox', '0 0 24 24');
     svg.setAttribute('class', 'icon');
     svg.setAttribute('aria-hidden', 'true');
     path.setAttribute('d', catalogItem(`person-${pose}`)?.icon ?? '');
     svg.append(path);
-    button.append(svg, t(`pose.${pose}`));
+    button.append(svg, text);
+    live(() => { button.title = t(`person.${pose}`); text.data = t(`pose.${pose}`); });
     button.addEventListener('click', () => edit(id, { pose }));
     return [pose, button];
   });
   bar.className = 'pose-bar';
   bar.setAttribute('role', 'group');
-  bar.setAttribute('aria-label', t('person.pose'));
+  live(() => bar.setAttribute('aria-label', t('person.pose')));
   bar.hidden = true;
   bar.append(...buttons.map(([, button]) => button));
   host.append(bar);
@@ -49,7 +49,7 @@ export function createPoseBar(host: HTMLElement, view: { overlay: Group; invalid
     bar.style.left = `${Math.max(edgePx, Math.min(w - own - edgePx, x))}px`;
     bar.style.top = `${Math.max(edgePx, Math.min(h - tall - edgePx, (top + bottom - tall) / 2))}px`;
   };
-  const hook = new LineSegments(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(new Float32Array(6), 3)), new LineBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); // chizilmaydi, faqat kadr kamerasini beradi
+  const hook = new LineSegments(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(new Float32Array(6), 3)), new LineBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); // not drawn, it only gives the camera of the frame
   hook.frustumCulled = false;
   hook.visible = false;
   hook.onBeforeRender = (_renderer, _scene, camera) => place(camera);

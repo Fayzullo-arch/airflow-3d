@@ -13,8 +13,8 @@ function fake() {
   return { gone, seen, links, list, node, bin: createBin(renderer as unknown as WebGPURenderer) };
 }
 
-describe('GPU xotirasini bo‘shatish', () => {
-  it('umumiy materialli eski ob‘ekt yozuvi va uniform buferi bo‘shaydi, umumiy bufer va material qoladi', () => {
+describe('freeing GPU memory', () => {
+  it('the record and uniform buffer of an old object with a shared material are freed, the shared buffer and material stay', () => {
     const { gone, list, node, bin } = fake(), a = node('a');
     list.createRenderObject(0, 0, 0, a);
     list.createRenderObject(0, 0, 0, a);
@@ -29,7 +29,7 @@ describe('GPU xotirasini bo‘shatish', () => {
     expect(gone).toHaveLength(4);
   });
 
-  it('umumiy shablonning birinchi rasmi o‘chirilsa ham yangi yozuv o‘z rasmi bilan chiziladi (o‘pka tugmasidagi qora ekran)', () => {
+  it('even if the first picture of a shared template is deleted a new record is drawn with its own picture (black screen of the lungs button)', () => {
     const { seen, links } = fake(), first = new Texture(), second = new Texture(), node = texture(first), shared = new NodeSampledTexture('map', node as never, null as never);
     first.dispose();
     node.value = second;
@@ -39,7 +39,7 @@ describe('GPU xotirasini bo‘shatish', () => {
     expect(seen).toEqual([second]);
   });
 
-  it('kadr chizilmasa ham eng ko‘pi bilan 3 ta eski sahna kutib turadi', () => {
+  it('even if no frame is drawn at most 3 old scenes are kept waiting', () => {
     const { gone, list, node, bin } = fake();
     for (const name of ['a', 'b', 'c', 'd', 'e']) { const o = node(name); list.createRenderObject(0, 0, 0, o); bin.drop(o); }
     expect(gone.filter((x) => x.endsWith('yozuv'))).toEqual(['a yozuv', 'b yozuv']);

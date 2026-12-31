@@ -20,7 +20,7 @@ function object(o: Partial<SceneObject>, index: number): SceneObject {
   return { id: `o${index + 1}`, kind, pos: [0, 0, 0], rotY: 0, size: [...(item?.size ?? editor.objects[kind as keyof typeof editor.objects])] as Vec3, ...o };
 }
 
-// config/templates.json dagi qisqa yozuv: o'lcham va quvvat katalogdan, tashqi muhit yangi loyihadagidek
+// Short notation in config/templates.json: size and power from the catalog, the outdoors as in a new project
 export function templateProject(kind: TemplateKind): Project {
   const draft = structuredClone(data[kind]) as unknown as Draft;
   return refit({ version: 2, room: draft.room, openings: draft.openings.map(opening), heaters: draft.heaters.map(heater), objects: draft.objects.map(object), env: structuredClone(editor.env) });

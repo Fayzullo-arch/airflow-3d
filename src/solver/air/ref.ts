@@ -4,20 +4,20 @@ import { DSURF_STRIDE, KIND, SURF_STRIDE, type SimSetup } from '../core/referenc
 const cfg = physics.airq, FACE_K = physics.room.fans.faceK, [c1, c2] = cfg.levels.co2Ppm, [a1, a2] = cfg.levels.ageMin, [d1, d2] = cfg.levels.pm25;
 export const LEVEL1 = [c1 - cfg.outdoorPpm, a1 * 60, d1] as const, LEVEL2 = [c2 - cfg.outdoorPpm, a2 * 60, d2] as const;
 export const o2Pct = (extraPpm: number): number => cfg.outdoorO2Pct - extraPpm / cfg.rq / 1e4;
-// 1 = birinchi chegara, 2 = ikkinchi chegara (uch belgidan eng yomoni); v = CO2 ortig'i ppm, yosh s, PM2.5
+// 1 = first limit, 2 = second limit (the worst of the three signs); v = CO2 excess ppm, age s, PM2.5
 export const grade = (v: readonly number[]): number => Math.max(...v.map((x, q) => (x < LEVEL1[q] ? x / LEVEL1[q] : 1 + (x - LEVEL1[q]) / (LEVEL2[q] - LEVEL1[q]))));
 export const levelOf = (g: number): 0 | 1 | 2 => (g >= 2 ? 2 : g >= 1 ? 1 : 0);
 export const emitPpm = (litersH: number, cells: number, cellM3: number, seconds: number): number => ((litersH / 3.6e6) * seconds * 1e6) / (cells * cellM3);
 
 const grown = (m: number, rate: number, gain: number, s: number): number => { const e = Math.exp(-rate * s); return m * e + gain * (rate * s > 1e-4 ? (1 - e) / rate : s); };
-export interface Ahead { extraS: number; kCo2: number; kAge: number; gain: number } // qo'shimcha soat, almashinuv 1/s, manba ppm/s
+export interface Ahead { extraS: number; kCo2: number; kAge: number; gain: number } // extra clock time, exchange 1/s, source ppm/s
 export function aheadRef(c: [number, number], mean: [number, number], q: Ahead): [number, number] {
   const to = [Math.min(cfg.maxPpm, grown(mean[0], q.kCo2, q.gain, q.extraS)), grown(mean[1], q.kAge, 1, q.extraS)], share = mean[1] > 1 ? c[1] / mean[1] : 1;
   return [to[0] >= mean[0] ? c[0] + (to[0] - mean[0]) * share : (c[0] * to[0]) / Math.max(mean[0], 1e-6), mean[1] > 1 ? (c[1] * to[1]) / mean[1] : to[1]];
 }
 
 export interface Loop { base: number; parts: number }
-export interface AirInput { macro: Float32Array; sup: Float32Array; mean: [number, number]; list: [number, number][] } // sup: yuza bo'yicha chiqish; list: katak, ppm / qadam
+export interface AirInput { macro: Float32Array; sup: Float32Array; mean: [number, number]; list: [number, number][] } // sup: outflow by face; list: cell, ppm / step
 const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 
 export function cpuAirStep(setup: SimSetup, src: Float32Array, q: AirInput): Float32Array {
@@ -40,7 +40,7 @@ export function cpuAirStep(setup: SimSetup, src: Float32Array, q: AirInput): Flo
           div += un;
         } else if (kind === KIND.PORT) {
           const un = m[4 * i + a] * s * k;
-          d -= Math.max(0, un) * ci + Math.min(0, un) * q.sup[2 * (fj >>> 8) + c]; // tashqi havoda 0, qo'shni xonada uning qiymati
+          d -= Math.max(0, un) * ci + Math.min(0, un) * q.sup[2 * (fj >>> 8) + c]; // 0 in outdoor air, its own value in a neighboring room
           div += un;
         } else {
           const fs = fj >>> 8, o = fs * SURF_STRIDE + 4, fin = -(surf[o] * ex + surf[o + 1] * ey + surf[o + 2] * ez), lim = FACE_K * Math.hypot(surf[o], surf[o + 1], surf[o + 2]);
@@ -58,7 +58,7 @@ export function cpuAirStep(setup: SimSetup, src: Float32Array, q: AirInput): Flo
 
 export interface LoopFaces { faces: Uint32Array; loops: Uint32Array; count: number }
 const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-// Havoni xonaning o'ziga qaytaradigan qurilmalar (tozalagich, konditsioner, noutbuk, PC): so'rish yuzlari
+// Devices that return the air to the room (purifier, air conditioner, laptop, PC): suction faces
 export function loopFaces(dims: SimSetup['dims'], flags: Uint32Array, list: Loop[]): LoopFaces {
   const [nx, ny, nz] = dims, per = list.map((): number[] => []);
   if (list.length) for (let i = 0; i < flags.length; i++) {

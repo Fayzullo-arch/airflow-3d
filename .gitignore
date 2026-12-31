@@ -4,9 +4,23 @@ dist
 .claude
 .env*
 *.log
+
+# Local working notes, not part of the published project
+/STATE.md
+/DAVOM.md
+/CLAUDE.md
+/CHANGES.md
+/PROMPTS.md
+/ARCHITECTURE.md
+/PHYSICS.md
+/specs/
+
+# Only the English documents and the screenshots used in the README
 docs/*
-!docs/shablon-zal.png
-!docs/shablon-oyna.png
-!docs/tumanlar.png
-!docs/opka-10.png
-!docs/daraxt-yoz.png
+!docs/ARCHITECTURE.md
+!docs/PHYSICS.md
+!docs/living-room.png
+!docs/templates.png
+!docs/fogs.png
+!docs/unhealthy-air.png
+!docs/tree-shade.png

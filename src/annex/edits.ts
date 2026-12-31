@@ -24,7 +24,7 @@ function dropAnnex(project: Project, annex: Annex): Project {
   return withList({ ...project, openings: project.openings.filter((o) => o.id !== annex.door), objects: project.objects.filter((o) => o.kind !== 'stair' || o.attachTo !== annex.id) }, (project.annexes ?? []).filter((a) => a.id !== annex.id));
 }
 
-// Umumiy devorda ochilish bo'lmasa eshik qo'shiladi (ochiq holda)
+// If the shared wall has no opening, a door is added (open)
 function attach(project: Project, annex: Annex & { wall: number }): Project | null {
   const joined = (door?: string) => { const { door: old, ...rest } = annex; void old; return [...(project.annexes ?? []), door ? { ...rest, door } : rest]; };
   if (project.openings.some((o) => o.wall === annex.wall)) return withList(project, joined());
@@ -69,7 +69,7 @@ export function removeAnnex(project: Project, id: string): Project {
   return annex ? dropAnnex(project, annex) : project;
 }
 
-// Zina bilan qavat birga o'chadi; turi yoki yo'nalishi o'zgarsa avval shu joyning o'zida, sig'masa bo'sh joyda
+// The stairs and the storey are deleted together; if the kind or direction changes, first try the same place, then any free place
 export function updateStair(project: Project, o: SceneObject, patch: Partial<SceneObject>): Result {
   const draft = fitStair({ ...o, ...patch, id: o.id, kind: 'stair', attachTo: o.attachTo }, project), walls = wallsIn(project), near = snapStair(draft, walls), rest = { ...project, objects: project.objects.filter((q) => q.id !== o.id) };
   if (!draft.flip) delete near.flip;
@@ -77,7 +77,7 @@ export function updateStair(project: Project, o: SceneObject, patch: Partial<Sce
   return next ? { project: { ...project, objects: project.objects.map((q) => (q.id === o.id ? next : q)) } } : { code: 'stairNoRoom' };
 }
 
-// Xona shakli o'zgargach: yaroqsiz devordagi qo'shni xona mos devorga ko'chadi
+// After the room shape changes: a neighboring room on an invalid wall moves to a suitable one
 export function fitAnnex(project: Project): Project {
   const side = sideOf(project), walls = side ? wallsIn(project) : [];
   if (!side || (side.wall !== undefined && canAttach(walls, side.wall))) return project;

@@ -2,8 +2,8 @@ import physics from '../../../config/physics.json';
 import { KELVIN, THERMO } from '../core/reference';
 import { HEAD } from './shaders';
 
-// DSurf: k = ks, gInf, gPur, gOut (chang qadamiga; PORT yozuvida k.zw = parda ushlaydigan F, C, mkg/m3); cin = kirish konsentratsiyasi F, C (mkg/m3), tozalash ulushi, 1 / u0 (panjara birligida; 0 = tezlikka bog'liq emas);
-// ex = elektr dreyfi F, C (panjara / chang qadami), termoforez a, b: havodan yuzaga konvektiv oqim = a h_c (T - T_s) + b (K / oqim qadami)
+// DSurf: k = ks, gInf, gPur, gOut (per dust step; in a PORT record k.zw = F, C held by the curtain, ug/m3); cin = inlet concentration F, C (ug/m3), cleaned share, 1 / u0 (lattice units; 0 = does not depend on speed);
+// ex = electric drift F, C (lattice / dust step), thermophoresis a, b: convective flux from air to surface = a h_c (T - T_s) + b (K / flow step)
 export const DEPO_WGSL = `struct DSurf { k: vec4f, cin: vec4f, ex: vec4f }
 const TH = vec2f(${THERMO[0].toPrecision(9)}, ${THERMO[1].toPrecision(9)});
 const KELVIN = ${KELVIN.toPrecision(9)};
@@ -18,14 +18,14 @@ fn depoV(ds: DSurf, speed: f32, ey: i32, tC: f32, ts: f32) -> vec2f {
 export const DUST_WGSL = `${HEAD}
 ${DEPO_WGSL}
 const AX = array<vec3i, 3>(vec3i(1, 0, 0), vec3i(0, 1, 0), vec3i(0, 0, 1));
-@group(0) @binding(1) var<storage, read> csrc: array<vec2f>; // F, C konsentratsiya, mkg/m3
+@group(0) @binding(1) var<storage, read> csrc: array<vec2f>; // F, C concentration, ug/m3
 @group(0) @binding(2) var<storage, read_write> cdst: array<vec2f>;
 @group(0) @binding(3) var<storage, read> mac: array<vec4f>;
 @group(0) @binding(4) var<storage, read> flags: array<u32>;
 @group(0) @binding(5) var<storage, read> dsurf: array<DSurf>;
 @group(0) @binding(6) var<storage, read_write> acc: array<vec4f>;
-@group(0) @binding(7) var<storage, read> surf: array<Surf>; // uw: ventilyator yo'nalishi (so'rish / chiqish yuzasi) // cho'kkan, tozalangan, port, manba + infiltratsiya (F + C)
-@group(0) @binding(8) var<storage, read> tsrc: array<f32>; // joriy harorat, C
+@group(0) @binding(7) var<storage, read> surf: array<Surf>; // uw: fan direction (suction / outlet face) // settled, cleaned, port, source + infiltration (F + C)
+@group(0) @binding(8) var<storage, read> tsrc: array<f32>; // current temperature, C
 @compute @workgroup_size(8, 8, 4)
 fn main(@builtin(global_invocation_id) g: vec3u) {
   if (any(g >= p.dims.xyz)) { return; }
@@ -107,10 +107,10 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   acc[i] += tot;
 }`;
 
-// Ko'chirish: eski to'rdan yangisiga uch chiziqli interpolatsiya (CPU etalon: carry/carry.ts carryState); h = muvozanat (u), cho'kkan chang eng yaqin katakdan
+// Carrying: trilinear interpolation from the old grid to the new one (CPU reference: carry/carry.ts carryState); h = equilibrium (u), settled dust from the nearest cell
 export const carryWgsl = (half: boolean): string => `${half ? 'enable f16;\nalias HF = f16;' : 'alias HF = f32;'}
 ${HEAD}
-struct CP { od: vec4u, b: vec4f, m: vec4f, s: vec4f } // od = eski nx, ny, nz; b = siljish (eski katak), w = dx_yangi / dx_eski; m = o'rtacha T, F, C, tezlik ko'paytmasi; s = cho'kkan chang ko'paytmasi
+struct CP { od: vec4u, b: vec4f, m: vec4f, s: vec4f } // od = old nx, ny, nz; b = shift (old cells), w = dx_new / dx_old; m = mean T, F, C, velocity factor; s = settled dust factor
 struct Hit { o: i32, w: f32 }
 const REACH = ${physics.walls.carryReach};
 @group(0) @binding(1) var<storage, read> ot: array<f32>;

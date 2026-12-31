@@ -8,7 +8,7 @@ import { coffeeTable, diningTable, dresser } from './cabinets';
 const COLOR = { pot: 0xe9e4da, soil: 0x3b2a1f, stem: '#6d5a3c', leaves: ['#2f6b3a', '#3f8247', '#276036', '#559253'] };
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
-// Bukilgan barg: uzunligi 1, eni ~0,42, dastasi (0, 0, 0) da, uchi +z tomonda
+// Bent leaf: length 1, width ~0.42, stalk at (0, 0, 0), tip at +z
 function leafGeometry(): PlaneGeometry {
   const geometry = new PlaneGeometry(1, 1, 4, 8).rotateX(-Math.PI / 2), at = geometry.getAttribute('position');
   for (let k = 0; k < at.count; k++) {

@@ -1,4 +1,4 @@
-import { spanText, t } from '../../i18n';
+import { dec, spanText, t } from '../../i18n';
 import { useUiState } from '../hooks';
 
 interface Point { t: number; tempC: number; pm25: number }
@@ -25,8 +25,8 @@ export function Chart({ points }: { points: Point[] }) {
         <text x={W - PAD.r} y={H - 3} className="chart-axis" textAnchor="end">{spanText(t1)}</text>
       </svg>
       <figcaption>
-        <span className="chart-key chart-key-temp">{t('chart.temp', { min: temp.min.toFixed(1), max: temp.max.toFixed(1) })}</span>
-        <span className="chart-key chart-key-pm">{t('chart.pm', { min: pm.min.toFixed(1), max: pm.max.toFixed(1) })}</span>
+        <span className="chart-key chart-key-temp">{t('chart.temp', { min: dec(temp.min, 1), max: dec(temp.max, 1) })}</span>
+        <span className="chart-key chart-key-pm">{t('chart.pm', { min: dec(pm.min, 1), max: dec(pm.max, 1) })}</span>
       </figcaption>
     </figure>
   );

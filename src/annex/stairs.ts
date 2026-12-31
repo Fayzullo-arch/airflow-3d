@@ -7,10 +7,10 @@ import { canAttach, floorOf, isAbove, sideOf, storeyM } from './plan';
 
 const cfg = editor.annex.stair;
 export const STAIRS: StairKind[] = ['straight', 'turn', 'spiral'];
-export interface Step { size: Vec3; at: Vec3; yaw: number } // zina ichida: at = markaz (x, z) va pastki y, m; yaw = Y atrofida burilish, rad
+export interface Step { size: Vec3; at: Vec3; yaw: number } // inside the stairs: at = center (x, z) and bottom y, m; yaw = rotation about Y, rad
 const kindOf = (o: SceneObject): StairKind => o.stair ?? 'straight', stepCount = (rise: number): number => Math.round(rise / cfg.riserM);
 
-// O'lchami turidan va qavat balandligidan (pog'onalar soni x qadam); tepaga chiqadigan zina xona bo'yi, pastga tushadigani panjara bo'yi
+// Size follows from the kind and the storey height (number of steps x going); stairs going up are as tall as the room, those going down as tall as the railing
 export function fitStair(o: SceneObject, project: Project): SceneObject {
   const kind = kindOf(o), n = stepCount(storeyM(project)), even = (v: number) => roundM(Math.round(v / 0.02) * 0.02), { corner, seatM, ...rest } = o;
   void corner; void seatM;
@@ -29,7 +29,7 @@ export function snapStair(o: SceneObject, walls: Wall[]): SceneObject {
   return wall ? onWall(o, wall) : o;
 }
 
-// Pog'onalar: to'g'ri zinada chapdan o'ngga, burilishlida yon qismdan burchak orqali, aylanmada ustun atrofida ko'tariladi (flip: teskari)
+// Steps: from left to right in straight stairs, from the side part through the corner in turned ones, around the post in spiral ones (flip: mirrored)
 export function stepsOf(o: SceneObject, rise: number): Step[] {
   const [w, , d] = o.size, kind = kindOf(o), m = o.flip ? -1 : 1, n = stepCount(rise), th = cfg.treadM, s = cfg.legM, over = cfg.noseM;
   return Array.from({ length: n }, (_, i): Step => {
@@ -42,25 +42,25 @@ export function stepsOf(o: SceneObject, rise: number): Step[] {
     const length = w + d - s, p = f * length, run = length / n + over;
     if (p < d - s) return { size: [s, th, run], at: [m * (s - w) / 2, y, d / 2 - p], yaw: 0 };
     if (p >= d) return { size: [run, th, s], at: [m * (p - d + s - w / 2), y, (s - d) / 2], yaw: 0 };
-    const a = ((p - d + s) / s) * (Math.PI / 2), out: [number, number] = [-Math.cos(a), -Math.sin(a)]; // ichki burchak atrofida burilish
+    const a = ((p - d + s) / s) * (Math.PI / 2), out: [number, number] = [-Math.cos(a), -Math.sin(a)]; // turn around the inner corner
     return { size: [s, th, run], at: [m * (s - w / 2 + (out[0] * s) / 2), y, s - d / 2 + (out[1] * s) / 2], yaw: Math.atan2(-out[1], m * out[0]) };
   });
 }
 
 export const poleOf = (o: SceneObject, height: number): Part | null => (kindOf(o) === 'spiral' ? { size: [cfg.poleM, height, cfg.poleM], at: [0, 0, 0] } : null);
 
-// Shift / poldagi tuynuk: bosh urilmasligi uchun pog'onasi shiftga headM dan yaqin joylar ochiq
+// Hole in the ceiling / floor: open wherever a step is closer than headM to the ceiling, so that nobody hits their head
 export function holeParts(o: SceneObject, project: Project): Part[] {
   const [w, , d] = o.size, kind = kindOf(o), s = cfg.legM, m = o.flip ? -1 : 1, from = Math.max(0, (ceilingOf(project.room).peak - cfg.headM) / storeyM(project));
   const rect = (x0: number, x1: number, z0: number, z1: number): Part => ({ size: [x1 - x0, 0, z1 - z0], at: [(m * (x0 + x1)) / 2, 0, (z0 + z1) / 2] });
   if (kind === 'straight') return [rect(-w / 2 + from * w, w / 2, -d / 2, d / 2)];
-  if (kind === 'spiral') { const half = (w * Math.sqrt(Math.PI)) / 4; return [rect(-half, half, -half, half)]; } // doira yuzasiga teng kvadrat
+  if (kind === 'spiral') { const half = (w * Math.sqrt(Math.PI)) / 4; return [rect(-half, half, -half, half)]; } // square with the same area as the circle
   const p = from * (w + d - s), leg = d - s;
   return p < leg ? [rect(-w / 2, w / 2, -d / 2, s - d / 2), rect(-w / 2, s - w / 2, s - d / 2, d / 2 - p)] : [rect(Math.max(0, p - d) + (p > d ? s : 0) - w / 2, w / 2, -d / 2, s - d / 2)];
 }
 export const holesOf = (project: Project): Box[] => project.objects.filter((o) => o.kind === 'stair').flatMap((o) => holeParts(o, project).map((part) => partBox(o, part)));
 
-// Bir yoki ikki (L) to'rtburchakning umumiy chegarasi; ichkariga gap m kichraytirilgan (devor chizig'iga tegib qolmasin)
+// Common outline of one or two (L) rectangles; shrunk inwards by gap m (so that it does not touch the wall line)
 export interface Rect { x0: number; x1: number; z0: number; z1: number }
 export function unionOutline(list: Rect[], gap = 0): Vec2[] {
   const X0 = Math.min(...list.map((r) => r.x0)), X1 = Math.max(...list.map((r) => r.x1)), Z0 = Math.min(...list.map((r) => r.z0)), Z1 = Math.max(...list.map((r) => r.z1)), e = 1e-6;
@@ -74,7 +74,7 @@ export function unionOutline(list: Rect[], gap = 0): Vec2[] {
 }
 export const holeOutline = (project: Project): Vec2[] | null => { const list = holesOf(project).map(({ min, max }): Rect => ({ x0: min[0], x1: max[0], z0: min[2], z1: max[2] })); return list.length ? unionOutline(list, 0.002) : null; };
 
-// Hisob to'ri uchun: burilgan pog'ona o'rniga uni o'rab turgan to'g'ri quticha; pastga tushadigan zina bizning xonada joy olmaydi
+// For the grid: a rotated step is replaced by the straight box around it; stairs going down take no space in our room
 export function stairSolids(o: SceneObject, project: Project): Box[] {
   if (!isAbove(project)) return [];
   const height = ceilingOf(project.room).peak, pole = poleOf(o, height);
@@ -83,7 +83,7 @@ export function stairSolids(o: SceneObject, project: Project): Box[] {
 }
 
 const hits = (a: Box, b: Box) => a.min[0] < b.max[0] && b.min[0] < a.max[0] && a.min[2] < b.max[2] && b.min[2] < a.max[2];
-// Eshik yoki deraza oldini to'sish bahosi: eshik og'irroq
+// Penalty for blocking a door or window: a door weighs more
 function blocked(o: SceneObject, project: Project, walls: Wall[]): number {
   const own = cornerBoxes(o);
   return project.openings.reduce((sum, q) => {
@@ -93,7 +93,7 @@ function blocked(o: SceneObject, project: Project, walls: Wall[]): number {
   }, 0);
 }
 
-// Bo'sh joy: so'ralgan turlar navbat bilan, eshikni to'smaydigan va xona ko'rinishiga kam xalal beradigan joy
+// Free place: the requested kinds in turn, the place that does not block a door and hides the room least
 export function placeStair(project: Project, draft: SceneObject, kinds: StairKind[], walls: Wall[], ok: (o: SceneObject) => boolean): SceneObject | null {
   for (const stair of kinds) {
     const list: SceneObject[] = [];
@@ -112,7 +112,7 @@ export function placeStair(project: Project, draft: SceneObject, kinds: StairKin
   return null;
 }
 
-// Loyiha tekshiruvi: qo'shni xona devori joyida, zina va qavat juft, shiftdagi ventilyatsiya zina tuynugiga tushmagan
+// Project check: the neighboring room's wall is valid, stairs and storey come in pairs, the ceiling vent is not in the stair hole
 export function annexError(project: Project, walls: Wall[]): NoticeCode | null {
   const side = sideOf(project), floor = floorOf(project), stairs = project.objects.filter((o) => o.kind === 'stair');
   if ((project.annexes?.length ?? 0) > (side ? 1 : 0) + (floor ? 1 : 0) || (side && !canAttach(walls, side.wall ?? -1))) return 'annexNoRoom';

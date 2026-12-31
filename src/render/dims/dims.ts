@@ -2,7 +2,7 @@ import { BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, LineBa
 import editor from '../../../config/editor.json';
 import { LIMITS, type Opening, type Project, type Selection } from '../../contracts';
 import { boundsOf, shapeToPoints, wallsOf, type Wall } from '../../geometry/shape';
-import { t } from '../../i18n';
+import { dec, t, toNumber } from '../../i18n';
 
 const cfg = editor.dims, KEYS = ['width', 'height', 'sill', 'side'] as const, EPS = 1e-4;
 type Key = (typeof KEYS)[number];
@@ -12,7 +12,7 @@ type Host = { overlay: Group; invalidate(): void };
 type Anchor = { at: Vector3; value: number };
 
 const clamp = (v: number, [lo, hi]: readonly number[]) => Math.min(hi, Math.max(lo, v));
-const num = (v: number) => v.toFixed(2).replace('.', ','), show = (v: number) => t('dims.value', { v: num(v) });
+const num = (v: number) => dec(v, 2), show = (v: number) => t('dims.value', { v: num(v) });
 const NAMES: Record<Key, string> = { width: 'opening.width', height: 'opening.height', sill: 'opening.sill', side: 'dims.side' };
 
 export function createDims(host: HTMLElement, view: Host, edit: (id: string, patch: Partial<Opening>) => void): Dims {
@@ -74,7 +74,7 @@ export function createDims(host: HTMLElement, view: Host, edit: (id: string, pat
     input.select();
   }
   const commit = () => {
-    const key = editing, v = Number(input.value.replace(',', '.').trim());
+    const key = editing, v = toNumber(input.value);
     close();
     if (!key || !current || !track || !Number.isFinite(v) || input.value.trim() === '') return labels[key ?? 'width']?.focus();
     const { o, wall, roomH } = current, side = track.side ?? 'start', fit = (lim: readonly number[], hi: number) => [lim[0], Math.max(lim[0], Math.min(lim[1], hi))];

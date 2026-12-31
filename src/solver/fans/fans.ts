@@ -8,12 +8,12 @@ import { ventFlow, ventNet, type Supply, type VentNet, type ZoneNode } from './v
 
 const { air, lbm, room: cfg } = physics, fan = cfg.fans;
 export const FAN_PARTS = 11;
-export type FanKind = 'purifier' | 'laptop' | 'pc' | 'ac' | 'vent' | 'hood'; // hood: ostidan so'radi, havo tashqariga chiqadi; o'chiq payti cherdakka tabiiy tortish
-// vent: xona ventilyatsiyasi — 1..4 qism = eshik tagi tirqishlari (havo kiradi, supply), 5..9 = teshik kataklari (havo chiqadi; suyuq qo'shni +x, -x, +z, -z, pastda)
+export type FanKind = 'purifier' | 'laptop' | 'pc' | 'ac' | 'vent' | 'hood'; // hood: draws from below, the air goes outside; when off, natural draft to the attic
+// vent: room ventilation - parts 1..4 = gaps under doors (air comes in, supply), 5..9 = cells of the opening (air goes out; fluid neighbor +x, -x, +z, -z, below)
 export interface Fan { kind: FanKind; type: number; index: number; heater: number; flowM3h: number; powerW: number; on: boolean; clean: number; pos: Vec3; size: Vec3; rotY: Rot; supply?: Supply[]; net?: VentNet }
 const VENT_OUT = 4, VENT_DIRS: [number, number, number][] = [[-1, 0, 0], [1, 0, 0], [0, 0, -1], [0, 0, 1], [0, 1, 0]];
 export const isOut = (f: Fan, part: number): boolean => (f.kind === 'vent' ? part >= 1 && part <= VENT_OUT : part === 1);
-export interface FanFlow { m3s: number; out: number; inFaces: number; speed: number; jetMs: number; probe: number; supply?: number[]; reverse?: boolean } // jetMs = haqiqiy chiqish tezligi; vent: supply = har eshik tirqishidan kiradigan sarf (manfiy = chiqadi), m3/s; reverse = havo quvurdan ichkariga kiradi
+export interface FanFlow { m3s: number; out: number; inFaces: number; speed: number; jetMs: number; probe: number; supply?: number[]; reverse?: boolean } // jetMs = real outlet speed; vent: supply = flow through each door gap (negative = out), m3/s; reverse = air comes in through the duct
 type V = [number, number, number];
 const JET = fan.outletM2 as Partial<Record<FanKind, number>>;
 
@@ -92,7 +92,7 @@ export function createFanGrid(grid: VoxelGrid, fans: Fan[]) {
 
 const hoodWant = (fans: Fan[], flows: { inFaces: number }[], area: number): number[] => fans.map((f, k) => (f.kind === 'hood' ? Math.min(f.flowM3h / 3600, fan.vMaxMs * flows[k].inFaces * area) : 0));
 
-// Butun tarmoq birga yechiladi; to'rda katagi yo'q element oldindan chiqariladi, shuning uchun port yo'q bo'lsa sum Q = 0 (massa saqlanadi). Tezlik chegarasidan oshsa hammasi bir xil ulushga kamayadi
+// The whole network is solved together; elements without a cell in the grid are removed beforehand, so without ports sum Q = 0 (mass is conserved). Above the speed limit everything is reduced by the same share
 export function retuneVents(fans: Fan[], m: { through: number[]; flows: FanFlow[] }, intakeC: number[], dx: number, leak?: LeakFlow): void {
   const at = fans.findIndex((f) => f.kind === 'vent' && f.net), net = fans[at]?.net, area = dx * dx, most = fan.vMaxMs * area;
   if (!net) return;
@@ -137,7 +137,7 @@ export function measureFans(grid: VoxelGrid, fans: Fan[], flags: Uint32Array, ba
   return { through, flows };
 }
 
-// flow = yuz orqali o'tish (- puflaydi, + so'radi), u = yo'nalish; puflashda uzunligi haqiqiy chiqish tezligi (lattice)
+// flow = transfer through the face (- blows, + draws), u = direction; when blowing its length is the real outlet speed (lattice)
 export function fanSurfaces(fans: Fan[], m: ReturnType<typeof measureFans>, dt: number, dx: number, intakeC: number[], active: boolean[], t0: number, faces: number[]): Surface[] {
   const list: Surface[] = [];
   fans.forEach((f, k) => {

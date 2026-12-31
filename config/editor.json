@@ -109,6 +109,7 @@
   "voxelDebounceMs": 300,
   "toastMs": 6000,
   "panels": { "key": "airflow.panels", "tabKey": "airflow.leftTab" },
+  "lang": { "key": "airflow.lang", "dev": "uz", "site": "en" },
   "theme": { "default": "dark", "key": "airflow.theme", "viewBg": { "light": "#f5f6f8", "dark": "#0f1726" } },
   "camera": { "fov": 45, "near": 0.05, "far": 200, "reachScale": 1.6, "houseScale": 1.35, "reachPad": 1, "orbitDir": [0.7, 0.75, 0.9], "topDir": [0, 1, 0.001], "sideDir": [0, 0.05, 1], "poleEps": 0.001, "tweenMs": 450, "cubePx": 64, "zoomStep": 0.75, "distM": [0.5, 60] },
   "fps": 30,

@@ -13,14 +13,14 @@ const find = (query: string) => searchItems(items, query).map((q) => q.id);
 
 const done = (edit: Edit): Project => { if ('error' in edit) throw new Error(edit.error.code); return edit.project; };
 
-describe('qo‘shish paneli', () => {
-  it('katalogdagi har narsa aynan bitta mavzuda, matnlari bor', () => {
+describe('add panel', () => {
+  it('every catalog item is in exactly one topic and has its texts', () => {
     const ids = topics.flatMap((q) => q.items);
     expect(new Set(ids).size).toBe(ids.length);
     expect([...ids].sort()).toEqual([...catalog.map((c) => c.id), ...extra].sort());
     expect(topics.every((q) => uz[`topic.${q.id}`]) && items.every((q) => q.name && !q.also.includes('undefined'))).toBe(true);
   });
-  it('qidiruv: nom, boshqa nomi, mavzu, kirill, belgi farqi va harf xatosi', () => {
+  it('search: name, synonym, topic, Cyrillic, spelling variants and typos', () => {
     expect(find('divan').sort()).toEqual(['sofa', 'sofa-corner', 'sofa-fabric']);
     expect(find('burchak divan')[0]).toBe('sofa-corner');
     expect(find('muzlatgich')).toEqual(['kitchen']);
@@ -40,9 +40,9 @@ describe('qo‘shish paneli', () => {
   });
 });
 
-describe('deraza qalinligi', () => {
+describe('window depth', () => {
   const wall = done(placeOpening(newProject(), 'window', 0, 2)), win = (depthM: number): Opening => done(updateOpening(wall, wall.openings[0].id, { depthM })).openings[0];
-  it('qalinlashgan sari choki torayadi va issiqroq bo‘ladi, oxirida germetik', () => {
+  it('the deeper it is, the narrower the joint and the warmer the window; airtight at the end', () => {
     const list = Array.from({ length: 46 }, (_, k) => win(0.03 + k * 0.002));
     for (let k = 1; k < list.length; k++) { expect(jointM2(list[k])).toBeLessThanOrEqual(jointM2(list[k - 1])); expect(list[k].chambers ?? 3).toBeGreaterThanOrEqual(list[k - 1].chambers ?? 3); }
     expect([win(0.03), win(0.056), win(0.06), win(0.07), win(windowTightM)].map((o) => o.chambers)).toEqual([1, 2, 3, 4, 5]);
@@ -51,7 +51,7 @@ describe('deraza qalinligi', () => {
     expect(openingU(win(0.03))).toBeGreaterThan(openingU(win(0.12)));
     expect(windowFor(0.045).glazing).toBe('single');
   });
-  it('pog‘ona o‘zgarmasa oyna qavati saqlanadi, kamerasi aniq berilsa va eshikda tegilmaydi', () => {
+  it('if the step does not change the glazing is kept; explicit chambers and doors are left alone', () => {
     const id = wall.openings[0].id, triple = done(updateOpening(done(updateOpening(wall, id, { depthM: 0.08 })), id, { glazing: 'triple' }));
     expect(done(updateOpening(triple, id, { depthM: 0.09 })).openings[0]).toMatchObject({ glazing: 'triple', chambers: 5, depthM: 0.09 });
     expect(done(updateOpening(triple, id, { depthM: 0.06 })).openings[0]).toMatchObject({ glazing: 'double', chambers: 3 });

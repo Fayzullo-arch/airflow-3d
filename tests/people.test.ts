@@ -14,11 +14,11 @@ import { AUX, CELL, voxelize } from '../src/voxel/voxelizer';
 
 const ok = (edit: Edit): Project => { if ('error' in edit) throw new Error(edit.error.code); expect(validateProject(edit.project)).toBeNull(); return edit.project; };
 const room = (): Project => { const p = newProject(); return { ...p, room: { ...p.room, shape: { kind: 'rect', w: 5, d: 5 } }, openings: [], heaters: [], objects: [] }; };
-const person = (p: Project): SceneObject => { const o = p.objects.find(isPerson); if (!o) throw new Error('odam yo‘q'); return o; };
+const person = (p: Project): SceneObject => { const o = p.objects.find(isPerson); if (!o) throw new Error('no person'); return o; };
 const add = (p: Project, pose: string) => ok(addObject(p, 'person', `person-${pose}`));
 
-describe('odamlar', () => {
-  it('mebelsiz: erkin joyga qo‘yiladi, holati almashadi, chegaradan ortig‘i qo‘shilmaydi', () => {
+describe('people', () => {
+  it('without furniture: placed in a free spot, the posture changes, no more than the limit are added', () => {
     let p = add(room(), 'stand');
     expect(person(p)).toMatchObject({ pose: 'stand', size: poseSize('stand') });
     expect(person(p).attachTo).toBeUndefined();
@@ -29,7 +29,7 @@ describe('odamlar', () => {
     expect('error' in addObject(p, 'person', 'person-stand')).toBe(true);
   });
 
-  it('o‘tirgan odam divanga, uxlayotgan karavotga joylashadi; ikkinchisi yonidagi joyga; mebel surilsa birga yuradi', () => {
+  it('a sitting person goes to the sofa, a sleeping one to the bed; the second one next to them; they move with the furniture', () => {
     let p = add(add(ok(addObject(room(), 'sofa', 'sofa')), 'sit'), 'sit');
     const sofa = p.objects[0], [a, b] = p.objects.filter(isPerson);
     expect([a.attachTo, a.seat, b.attachTo, b.seat]).toEqual([sofa.id, 0, sofa.id, 1]);
@@ -43,7 +43,7 @@ describe('odamlar', () => {
     expect(person(bed).pos[1]).toBeGreaterThan(0.3);
   });
 
-  it('sudralganda: joyga yaqin kelsa o‘tiradi, uzoqlashsa turadi; o‘tirgani mebel ustida to‘qnashuv xatosi bermaydi', () => {
+  it('when dragged: sits down close to a place, stands up away from it; sitting on furniture is not a collision', () => {
     let p = ok(addObject(add(room(), 'sit'), 'sofa', 'sofa'));
     const sofa = p.objects[1], seat = seatsOf(sofa)[0], id = person(p).id;
     p = ok(updateObject(p, id, { pos: [seat.pos[0] + 0.3, 0, seat.pos[2] + 0.2] }));
@@ -53,7 +53,7 @@ describe('odamlar', () => {
     expect(person(p).attachTo).toBeUndefined();
   });
 
-  it('tana issiqligi, voxel kataklari, nafas va manba kataklari', () => {
+  it('body heat, voxel cells, breathing and source cells', () => {
     for (const pose of ['stand', 'sit', 'sleep'] as const) {
       const p = add(room(), pose), warm = withKitchen(p).heaters, g = voxelize(p, 0.08), empty = voxelize(room(), 0.08), [cells] = peopleCells(g, p), onBody = bodyCells(p), top = headTop(person(p))[1];
       expect(warm).toHaveLength(1);
@@ -70,7 +70,7 @@ describe('odamlar', () => {
     }
   });
 
-  it('odam qo‘shilsa zararli havo qatlami yoqiladi; hisobotda CO2 va kislorod qatorlari', () => {
+  it('adding a person turns on the unhealthy air layer; the report has CO2 and oxygen rows', () => {
     const store = createStore(), state = store.bridge.getState;
     expect(state().display.air).toBe(false);
     store.bridge.actions.addObject('person', 'person-stand');

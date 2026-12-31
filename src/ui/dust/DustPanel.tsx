@@ -1,5 +1,5 @@
 import { LIMITS } from '../../contracts';
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { CheckField } from '../controls/fields';
 import { NumberField } from '../controls/NumberField';
 import { useActions, useUiState } from '../hooks';
@@ -18,9 +18,9 @@ export function DustPanel() {
         <NumberField label={t('dust.sourcePower')} help={t('help.dust.source')} value={source.mgPerH} range={LIMITS.indoorSourceMgH} step={1} unit={t('unit.mgh')} onChange={(mgPerH) => setEnv({ indoorSource: { ...source, mgPerH } })} />
       ) : null}
       <dl className="statcard" aria-live="off">
-        <dt>{t('dust.mean')}</dt><dd>{mean.toFixed(1)} {t('unit.ugm3')}</dd>
-        <dt>{t('dust.breath')}</dt><dd>{breath.toFixed(1)} {t('unit.ugm3')}</dd>
-        <dt>{t('dust.settle')}</dt><dd>{settle.toFixed(3)} {t('unit.mgm2h')}</dd>
+        <dt>{t('dust.mean')}</dt><dd>{dec(mean, 1)} {t('unit.ugm3')}</dd>
+        <dt>{t('dust.breath')}</dt><dd>{dec(breath, 1)} {t('unit.ugm3')}</dd>
+        <dt>{t('dust.settle')}</dt><dd>{dec(settle, 3)} {t('unit.mgm2h')}</dd>
       </dl>
     </div>
   );

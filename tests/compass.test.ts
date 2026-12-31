@@ -11,18 +11,18 @@ const look = (x: number, y: number, z: number, tilt = 0) => {
 };
 const near = (v: number[], to: number[]) => v.forEach((n, k) => expect(n).toBeCloseTo(to[k], 4));
 
-describe('shamol kompasi', () => {
-  it('tepadan: shimol (z = -1) yuqorida, sharq o‘ngda', () => {
+describe('wind compass', () => {
+  it('from above: north (z = -1) is up, east is right', () => {
     const at = look(0, 10, 0.001);
     near(at(0, -1), [0, -1]);
     near(at(1, 0), [1, 0]);
   });
-  it('orqadan qaralganda shimol pastda, sharq chapda', () => {
+  it('seen from behind: north is down, east is left', () => {
     const at = look(0, 10, -10);
     near(at(0, -1), [0, Math.SQRT1_2]);
     near(at(1, 0), [-1, 0]);
   });
-  it('ufqdan qaralganda halqa yo‘qolmaydi, o‘ng tomondan shimol o‘ngda', () => {
+  it('seen from the horizon the ring does not vanish, from the right side north is right', () => {
     near(look(0, 0.001, 10, 0.38)(0, -1), [0, -0.38]);
     near(look(10, 5, 0, 0.38)(0, -1), [1, 0]);
   });

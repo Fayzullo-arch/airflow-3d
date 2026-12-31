@@ -14,10 +14,10 @@ import { AUX, CELL, voxelize } from '../src/voxel/voxelizer';
 const { tBad, uBad } = physics.run;
 const sum = (a: Float32Array) => a.reduce((s, v) => s + v, 0);
 
-const POLAR = { month: 1, latitudeDeg: 85 }; // qutb tuni: quyosh devorni isitmaydi
+const POLAR = { month: 1, latitudeDeg: 85 }; // polar night: the sun does not warm the wall
 
-describe('yadro (CPU etalon)', () => {
-  it('birliklar PHYSICS.md jadvaliga mos', () => {
+describe('core (CPU reference)', () => {
+  it('units match the table in PHYSICS.md', () => {
     const env = newProject().env;
     expect([timeStep(0.16), timeStep(0.08), timeStep(0.04)].map((v) => Number(v.toFixed(4)))).toEqual([0.016, 0.008, 0.004]);
     for (const dx of Object.values(QUALITY_DX)) expect(roomParams(dx, env).tau0).toBeCloseTo(Math.max(physics.lbm.tauMin, 0.5 + (3 * physics.lbm.nuBg * timeStep(dx)) / (dx * dx)), 9);
@@ -28,7 +28,7 @@ describe('yadro (CPU etalon)', () => {
     expect(dhcSetup().params.tau0).toBeCloseTo(0.5512, 3);
   });
 
-  it('tinch, bir xil haroratli yopiq xona tinch qoladi', () => {
+  it('a still closed room of even temperature stays still', () => {
     const closed = newProject();
     closed.env = { ...closed.env, ...POLAR, outdoorTempC: closed.env.indoorStartC };
     closed.room = { ...closed.room, wallThickness: 0.5 };
@@ -41,7 +41,7 @@ describe('yadro (CPU etalon)', () => {
     expect(stats.count).toBe(setup.flags.filter((f) => (f & 7) === KIND.FLUID).length);
   });
 
-  it('issiq va sovuq devorli quti: massa saqlanadi, harorat chegarada, oqim paydo bo‘ladi', () => {
+  it('box with a hot and a cold wall: mass is conserved, temperature stays in range, a flow appears', () => {
     const base = dhcSetup({ ...physics.selftest.dhc, n: 10 });
     const state = createState(base);
     cpuStep(base, state, 120);
@@ -54,7 +54,7 @@ describe('yadro (CPU etalon)', () => {
     expect(Math.abs(stats.meanT)).toBeLessThan(1e-3);
   });
 
-  it('harakatli qopqoq va bosim porti bilan barqaror', () => {
+  it('stable with a moving lid and a pressure port', () => {
     const setup = verifySetup();
     const state = createState(setup);
     cpuStep(setup, state, physics.selftest.verify.steps);
@@ -66,7 +66,7 @@ describe('yadro (CPU etalon)', () => {
     expect(stats.maxT).toBeLessThanOrEqual(physics.selftest.verify.dT);
   });
 
-  it('xona modeli: U qiymatlar, isitgich oqimi va bir qadamlik issiqlik balansi', () => {
+  it('room model: U values, heater flux and heat balance of one step', () => {
     const p = newProject();
     p.room = { ...p.room, shape: { kind: 'rect', w: 3.2, d: 3.2 }, height: 2.4, wallMaterial: 'brick', wallThickness: 0.3 };
     p.env = { ...p.env, ...POLAR, outdoorTempC: -5, indoorStartC: 20, infiltrationAch: 0.5, windSpeed: 2, cloud: 100 };
@@ -104,7 +104,7 @@ describe('yadro (CPU etalon)', () => {
     expect([off[s], on[s] > 0]).toEqual([0, true]);
   });
 
-  it('parda port qarshiligini oshiradi, ochiqlik o‘zgarsa suyuq kataklar o‘zgarmaydi', () => {
+  it('a curtain raises the port resistance, changing the opening does not change the fluid cells', () => {
     const p = newProject();
     p.openings = [{ id: 'w1', kind: 'window', wall: 0, offset: 1, width: 1.2, height: 1.4, sill: 0.9, openPercent: 100, glazing: 'double' }];
     const open = buildRoom(voxelize(p, 0.16), p);
@@ -119,7 +119,7 @@ describe('yadro (CPU etalon)', () => {
     expect(open.warn).toBe(true);
   });
 
-  it('chang: Stoks tezligi, massa balansi va musbatlik (CPU)', () => {
+  it('dust: Stokes velocity, mass balance and positivity (CPU)', () => {
     expect(settleSpeed(0)).toBeCloseTo(3.5e-5, 6);
     expect(settleSpeed(1)).toBeCloseTo(1.11e-3, 5);
     const setup = verifySetup();
@@ -132,7 +132,7 @@ describe('yadro (CPU etalon)', () => {
     expect(state.c.every((v) => v >= 0)).toBe(true);
   });
 
-  it('chang: gilam, mato, tozalagich va parda yuzalari', () => {
+  it('dust: carpet, fabric, purifier and curtain faces', () => {
     const p = newProject();
     p.room = { ...p.room, shape: { kind: 'rect', w: 3.2, d: 3.2 }, height: 2.4, wallThickness: 0.5 };
     p.env = { ...p.env, pm25: 35, pm10: 60, indoorSource: { on: true, mgPerH: 10 } };
@@ -145,7 +145,7 @@ describe('yadro (CPU etalon)', () => {
     ];
     const grid = voxelize(p, 0.16), model = buildRoom(grid, p), dust = model.setup.dust;
     const sofaCells = grid.types.filter((type, c) => type === CELL.SOLID && (grid.aux[c] & AUX.INDEX) === 1).length;
-    if (!dust) throw new Error('chang sozlamasi yo‘q');
+    if (!dust) throw new Error('no dust setup');
     const { dsurf, params } = dust, ksCount = (ks: number) => model.setup.flags.filter((f) => (f & 7) === KIND.SOLID && dsurf[(f >>> 8) * 12] === ks).length;
     expect(ksCount(physics.dust.ks.carpet)).toBe(60);
     expect(sofaCells).toBeLessThan(125);
@@ -166,7 +166,7 @@ describe('yadro (CPU etalon)', () => {
     expect(model.floorM2).toBeCloseTo(3.2 * 3.2, 6);
   });
 
-  it('tozalagich: 4 yondan so‘radi, tepadan toza havo chiqaradi, massa saqlanadi', () => {
+  it('purifier: draws from 4 sides, blows clean air from the top, mass is conserved', () => {
     const p = newProject(), dx = 0.16;
     p.room = { ...p.room, shape: { kind: 'rect', w: 2.4, d: 2.4 }, height: 2.4, wallThickness: 0.5 };
     p.env = { ...p.env, outdoorTempC: p.env.indoorStartC, pm25: 35, pm10: 60, indoorSource: { on: false, mgPerH: 0 } };
@@ -191,7 +191,7 @@ describe('yadro (CPU etalon)', () => {
     expect(Math.abs(change - budget) / d.pur).toBeLessThan(1e-3);
   });
 
-  it('sifat almashganda holat yangi to‘rga ko‘chadi (harorat, chang, tezlik, cho‘kkan chang)', () => {
+  it('when the quality changes the state moves to the new grid (temperature, dust, velocity, settled dust)', () => {
     const p = newProject();
     p.room = { ...p.room, shape: { kind: 'rect', w: 2.4, d: 2.4 }, height: 2.4 };
     const a = voxelize(p, 0.16), b = voxelize(p, 0.08), sa = buildRoom(a, p).setup, sb = buildRoom(b, p).setup, n = sa.flags.length;
@@ -217,7 +217,7 @@ describe('yadro (CPU etalon)', () => {
     expect(my).toBeCloseTo(out.macro[4 * i0 + 1], 6);
   });
 
-  it('NaN yomon katak sifatida sanaladi', () => {
+  it('NaN counts as a bad cell', () => {
     const setup = verifySetup();
     const state = createState(setup);
     state.t[setup.flags.findIndex((f) => (f & 7) === KIND.FLUID)] = NaN;
@@ -226,7 +226,7 @@ describe('yadro (CPU etalon)', () => {
     expect(cpuStats(setup, state, tBad, uBad).bad).toBeGreaterThan(1);
   });
 
-  it('plintus: quvvat o‘z yuzlari va ustidagi devor yuzlariga bo‘linadi, jami saqlanadi, devor qatlamlari qoladi', () => {
+  it('baseboard: the power is shared by its own faces and the wall faces above, the total is kept, wall layers stay', () => {
     const base = addHeater(newProject(), 'radiator', 'baseboard');
     if ('error' in base) throw new Error('plintus');
     const p = base.project, model = buildRoom(voxelize(p, 0.08), p), { dims: [nx, ny], flags, surf } = model.setup;
@@ -250,7 +250,7 @@ describe('yadro (CPU etalon)', () => {
   });
 
 
-  it('isitgich himoyasi: yonidagi havo 90 C gacha to‘liq quvvat, 100 C da yarmi, 110 C dan yuqorida nol', () => {
+  it('heater guard: full power up to 90 C of the air next to it, half at 100 C, zero above 110 C', () => {
     const p = newProject();
     p.room = { ...p.room, shape: { kind: 'rect', w: 3.2, d: 3.2 }, height: 2.4 };
     p.heaters = [{ id: 'h1', kind: 'electric', powerW: 1000, on: true, pos: [1.6, 0, 1.6], rotY: 0, size: [0.64, 0.48, 0.32] }];
@@ -272,12 +272,12 @@ describe('yadro (CPU etalon)', () => {
   });
 
 
-  it('devorga cho‘kish yonidagi havo tezligiga mutanosib (0,2 .. 5 baravar), polga cho‘kish o‘zgarmaydi', () => {
+  it('settling on walls is proportional to the air speed next to them (0.2 .. 5 times), settling on the floor does not change', () => {
     const p = newProject();
     p.room = { ...p.room, shape: { kind: 'rect', w: 3.2, d: 3.2 }, height: 2.4 };
     p.env = { ...p.env, ...POLAR, outdoorTempC: p.env.indoorStartC };
     const model = buildRoom(voxelize(p, 0.16), p), setup = model.setup, dust = setup.dust, [nx, ny] = setup.dims, { u0, min, max } = physics.dust.wall;
-    if (!dust) throw new Error('chang sozlamasi yo‘q');
+    if (!dust) throw new Error('no dust setup');
     const lat = (u0 * setup.dt) / 0.16;
     expect(dust.dsurf[12 + 7]).toBeCloseTo(1 / lat, 3);
     const settled = (speed: number) => {

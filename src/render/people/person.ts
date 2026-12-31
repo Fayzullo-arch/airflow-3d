@@ -22,7 +22,7 @@ const ball = (at: Vec3, scale: Vec3, material: Material): Mesh => {
 };
 const shirtOf = (id: string): string => cfg.clothes[(Number(id.replace(/\D/g, '')) || 0) % cfg.clothes.length];
 
-// Bosh: yuzi +z ga; yotganda butun guruh orqaga yotqiziladi
+// Head: face at +z; when lying the whole group is laid on its back
 function head(at: Vec3, skin: Material, hair: Material): Group {
   const group = new Group();
   group.add(ball([0, 0, 0], [0.085, 0.115, 0.1], skin), ball([0, 0.03, -0.018], [0.092, 0.1, 0.098], hair), ball([0, -0.015, 0.1], [0.012, 0.02, 0.016], skin));

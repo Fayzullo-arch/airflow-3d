@@ -5,7 +5,7 @@ import type { Project, Selection, Vec2, Vec3 } from '../contracts';
 import { alongWall } from '../geometry/openings';
 import { groundY } from '../annex/plan';
 import { boundsOf, shapeToPoints, snapM, wallsOf } from '../geometry/shape';
-import { t } from '../i18n';
+import { live, t } from '../i18n';
 import type { VoxelGrid } from '../voxel/voxelizer';
 import { createCameraRig, type ViewKind } from './camera/cameraRig';
 import { createPin } from './camera/pin';
@@ -40,7 +40,7 @@ export interface View {
   setShadows(on: boolean): void;
   setField(shown: boolean): void;
   frames(): number;
-  pxPerM(): number; // nishon nuqtasida 1 m ekranda necha CSS piksel
+  pxPerM(): number; // how many CSS pixels 1 m takes on the screen at the target point
   overlay: Group;
   sun: DirectionalLight;
   invalidate(): void;
@@ -59,7 +59,7 @@ type Drag = { info: PickInfo; plane: Plane; grab: Vector3; startPos: Vec3; grabA
 export async function createView(host: HTMLElement, device: GPUDevice | undefined, handlers: ViewHandlers): Promise<View> {
   const canvas = document.createElement('canvas');
   canvas.className = 'view-canvas';
-  canvas.setAttribute('aria-label', t('app.viewport'));
+  live(() => canvas.setAttribute('aria-label', t('app.viewport')));
   const noteEl = document.createElement('div');
   noteEl.className = 'view-note';
   noteEl.hidden = true;
@@ -234,7 +234,7 @@ export async function createView(host: HTMLElement, device: GPUDevice | undefine
       const room = { ...boundsOf(shapeToPoints(next.room.shape)), top: next.room.height, low: groundY(next) }, annexes = (next.annexes ?? []).map((a) => `${a.place}${a.wall}`).join();
       lighting.fit(room, treeBox(next));
       post.setRoom(room, weatherOf(next.env).haze);
-      if (fitted === null) rig.setView('orbit', true); else if (annexes && annexes !== fitted) rig.fit(); // yangi qo'shni xona ham ekranga sig'sin
+      if (fitted === null) rig.setView('orbit', true); else if (annexes && annexes !== fitted) rig.fit(); // a new neighboring room should fit on the screen too
       fitted = annexes;
       invalidate();
     },
@@ -247,7 +247,7 @@ export async function createView(host: HTMLElement, device: GPUDevice | undefine
     setView: (kind) => rig.setView(kind), look: rig.look,
     pxPerM: () => host.clientHeight / (2 * camera.position.distanceTo(controls.target) * Math.tan((camera.fov * Math.PI) / 360)),
     setEco(eco) { minMs = 1000 / (eco ? editor.ecoFps : editor.fps); },
-    // Eko va past sifat: soya xaritasi, pol aksi, bloom va hajmiy nur o'chadi
+    // Eco and low quality: the shadow map, floor reflection, bloom and light shafts are off
     setShadows(on) {
       if (on === effects) return;
       effects = on;

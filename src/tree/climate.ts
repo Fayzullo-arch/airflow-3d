@@ -10,7 +10,7 @@ import { crownOf, seasonOf, shadeOf, through, treeOf, type Crown } from './crown
 const cfg = physics.tree, K = physics.air.kelvin, SIGMA = physics.walls.sigma, HO = 1 / physics.materials.rse;
 type Shade = ((p: Vec3, dir: Vec3) => number) | null;
 
-// Devor tashqi yuzasining bir qismida to'g'ri nurning o'tgan ulushi (soya bo'lmasa 1)
+// Share of direct light that reaches a part of the outer wall face (1 without shade)
 function reaching(wall: Wall, project: Project, sun: Sun, shade: Shade, at: { from: number; to: number; y0: number; y1: number }): number {
   if (!shade) return 1;
   const [nx, ny] = cfg.samples;
@@ -22,11 +22,11 @@ function reaching(wall: Wall, project: Project, sun: Sun, shade: Shade, at: { fr
   return sum / (nx * ny);
 }
 
-// Sol-air harorati (ASHRAE): T = T_tashqi + alfa I / h_o; tik devorda I = to'g'ri + yarim osmon + yerdan qaytgan (Duffie, Beckman)
+// Sol-air temperature (ASHRAE): T = T_out + alpha I / h_o; on a vertical wall I = direct + half of the sky + reflected from the ground (Duffie, Beckman)
 function solAir(project: Project, env: Environment, walls: Wall[], shade: Shade): { t: number; bare: number }[] {
   const sun = sunOf(env), sky = skyLight(env, sun), albedo = albedoOf(env), absorb = cfg.wallAbsorb[project.room.wallMaterial] / HO, around = 0.5 * sky.dhiWm2 + 0.5 * albedo * sky.ghiWm2;
   return walls.map((wall) => {
-    if (isShared(project, wall.index)) return { t: env.outdoorTempC, bare: env.outdoorTempC }; // narigi tomoni qo'shni xona
+    if (isShared(project, wall.index)) return { t: env.outdoorTempC, bare: env.outdoorTempC }; // a neighboring room on the other side
     const beam = sun.dniWm2 * Math.max(0, facing(wall, sun.dir)), t = (part: number) => env.outdoorTempC + absorb * (beam * part + around);
     return { t: t(beam > 0 ? reaching(wall, project, sun, shade, { from: 0, to: wall.length, y0: 0, y1: project.room.height }) : 1), bare: t(1) };
   });
@@ -34,7 +34,7 @@ function solAir(project: Project, env: Environment, walls: Wall[], shade: Shade)
 
 export const albedoOf = (env: Environment): number => cfg.albedo[0] + (cfg.albedo[1] - cfg.albedo[0]) * weatherOf(env).cover;
 
-// Devor ortidagi hisobiy harorat: sutkalik o'rtacha + hozirgi og'ishning devor qalinligidan o'tadigan ulushi exp(-d / delta), delta = sqrt(lambda P / (pi rho c)), P = 24 soat
+// Design temperature behind the wall: daily mean + the share of the current deviation that passes the wall thickness exp(-d / delta), delta = sqrt(lambda P / (pi rho c)), P = 24 hours
 export function wallOutside(project: Project): number[] {
   const env = fullEnv(project.env), walls = wallsOf(shapeToPoints(project.room.shape)), shade = shadeOf(project), { wallMaterial: m, wallThickness: d } = project.room;
   const depth = Math.sqrt((physics.materials.lambda[m] * 86400) / (Math.PI * physics.walls.rhoC[m])), pass = Math.exp(-d / depth), now = solAir(project, env, walls, shade);
@@ -42,14 +42,14 @@ export function wallOutside(project: Project): number[] {
   return walls.map((_, i) => { const mean = day.reduce((sum, list) => sum + list[i].t, 0) / day.length; return mean + pass * (now[i].t - mean); });
 }
 
-// Tojdan so'rilgan quyosh va barg bug'lanishi hisobiga soyadagi havo salqini, K (Rahman va b., 2017 o'lchovi yuqori chegara)
+// Coolness of the air in the shade from sunlight absorbed by the crown and leaf evaporation, K (measured by Rahman et al., 2017, as the upper limit)
 export function airDrop(env: Environment, crown: Crown, sun = sunOf(env)): number {
   if (sun.dniWm2 <= 0) return 0;
   const { ghiWm2 } = skyLight(env, sun), kept = 1 - through(crown, crown.center.map((v, k) => v - sun.dir[k] * 50) as Vec3, sun.dir);
   return cfg.airDropC * crown.leaf * kept * Math.min(1, ghiWm2 / cfg.airDropWm2) * ramp(cfg.growC[0], cfg.growC[1], env.outdoorTempC);
 }
 
-// Toj ostidagi havo ulushi: toj soyasi ichida 1, bir toj radiusi uzoqlikda 0
+// Share of the air under the crown: 1 inside the crown's shade, 0 one crown radius away
 export const under = ({ center: c, radii: r }: Crown, x: number, z: number): number => Math.min(1, Math.max(0, 2 - Math.hypot((x - c[0]) / r[0], (z - c[2]) / r[2])));
 
 export function openingsOutside(project: Project): number[] {
@@ -61,7 +61,7 @@ export function openingsOutside(project: Project): number[] {
   });
 }
 
-// p nuqtadan osmonning ko'rinadigan ulushi (kosinus bilan tortilgan yarim shar)
+// Visible share of the sky from point p (half-sphere weighted by the cosine)
 function skyView(crown: Crown, p: Vec3): number {
   const [rings, turns] = cfg.skySamples;
   let sum = 0;
@@ -72,7 +72,7 @@ function skyView(crown: Crown, p: Vec3): number {
   return sum / (rings * turns);
 }
 
-// Ochiq joy va soyadagi yer sirti, nurlanish harorati va operativ (his qilinadigan) harorat; PHYSICS.md 10-bo'lim
+// Ground surface, radiation temperature and operative (felt) temperature in the open and in the shade; PHYSICS.md section 10
 export function shadeStats(project: Project): ShadeStats | null {
   const tree = treeOf(project), env = fullEnv(project.env), sun = sunOf(env);
   if (!tree || sun.elevationDeg < cfg.minSunDeg || sun.dniWm2 <= 0) return null;

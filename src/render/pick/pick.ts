@@ -4,7 +4,7 @@ import { alongWall } from '../../geometry/openings';
 import { shapeToPoints, wallsOf } from '../../geometry/shape';
 import type { PickInfo } from '../scene';
 
-// Qo'shni xona qobig'i shaffof: orqasida bizning xona yoki jihoz bo'lsa o'sha tanlanadi. Tanlov ramkasi (chiziq) hisobga kirmaydi: u 1 m yaqindagi bosishni ham ushlab olardi
+// The shell of a neighboring room is transparent: if our room or an object is behind it, that is selected. The selection frame (line) is ignored: it would catch clicks up to 1 m away
 export function pickHit(caster: Raycaster, pickables: Object3D[]): { hit: Intersection; info: PickInfo } | null {
   let behind: { hit: Intersection; info: PickInfo } | null = null;
   for (const hit of caster.intersectObjects(pickables, true)) {
@@ -20,7 +20,7 @@ export function pickHit(caster: Raycaster, pickables: Object3D[]): { hit: Inters
   return behind;
 }
 
-// Nur xona ichidan qaraganda qaysi devorga, uning qaysi joyiga tushadi
+// Which wall the ray hits when seen from inside the room, and where on it
 export function wallHit(project: Project | null, { origin: o, direction: d }: Ray): { wall: number; along: number } | null {
   if (!project) return null;
   const top = project.room.height;

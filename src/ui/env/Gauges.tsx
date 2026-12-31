@@ -1,7 +1,7 @@
 import { useRef, type CSSProperties } from 'react';
 import editor from '../../../config/editor.json';
 import { LIMITS, type Environment } from '../../contracts';
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { Ends, Entry, Grip, Tube } from '../dock/parts';
 import { clampTo, dustPatch, dustToSlider, hourToDeg, parseClock, pointToCompass, pointToHour, seasonOf, shareToTemp, sliderToDust, tempShare, useDraft, useSpin, useTurn, type EnvValues } from './dial';
 
@@ -29,7 +29,7 @@ export function TempGauge({ env, play, onChange, onHint }: GaugeProps) {
   const sun = useRef<SVGSVGElement>(null), snow = useRef<SVGSVGElement>(null), heat = clampTo((c - 10) / 30, [0, 1]), frost = clampTo((12 - c) / 35, [0, 1]);
   useSpin(sun, cfg.sunRps * heat, play);
   useSpin(snow, cfg.snowRps * frost, play);
-  const shown = `${c > 0 ? '+' : ''}${Number(c.toFixed(1))}`, tap = (by: number) => onChange({ outdoorTempC: clampTo(env.outdoorTempC + by, LIMITS.outdoorTempC) });
+  const shown = `${c > 0 ? '+' : ''}${dec(Number(c.toFixed(1)))}`, tap = (by: number) => onChange({ outdoorTempC: clampTo(env.outdoorTempC + by, LIMITS.outdoorTempC) });
   return (
     <div className="env-gauge env-temp" style={vars({ '--heat': heat, '--frost': frost })}>
       <Tube label={t('env.outdoor')} text={`${shown} °C`} now={c} range={LIMITS.outdoorTempC} share={tempShare(c)} onShare={(share) => temp.set(shareToTemp(share))} onStep={(dir) => temp.set(clampTo(c + dir, LIMITS.outdoorTempC))} onDone={temp.flush} />
@@ -82,7 +82,7 @@ export function DayGauge({ env, onChange, onHint }: GaugeProps) {
 
 export function WindGauge({ env, play, onChange, onHint }: GaugeProps) {
   const speed = useDraft(env.windSpeed, (windSpeed) => onChange({ windSpeed })), dir = useDraft(env.windDirDeg, (windDirDeg) => onChange({ windDirDeg }));
-  const rotor = useRef<SVGSVGElement>(null), turn = useTurn(dir.value), side = t(`compass.${COMPASS[Math.round(dir.value / 45) % 8]}`), text = `${speed.value.toFixed(1)} ${t('unit.ms')}`, top = LIMITS.windSpeed[1];
+  const rotor = useRef<SVGSVGElement>(null), turn = useTurn(dir.value), side = t(`compass.${COMPASS[Math.round(dir.value / 45) % 8]}`), text = `${dec(speed.value, 1)} ${t('unit.ms')}`, top = LIMITS.windSpeed[1];
   useSpin(rotor, Math.min(spinOf.maxRps, speed.value * spinOf.rpsPerMs), play);
   return (
     <div className="env-gauge env-wind" style={vars({ '--gust': clampTo(speed.value / top, [0, 1]) })}>
@@ -95,7 +95,7 @@ export function WindGauge({ env, play, onChange, onHint }: GaugeProps) {
         <svg ref={rotor} className="env-rotor" viewBox="-64 -64 128 128" aria-hidden="true">{[0, 120, 240].map((a) => <path key={a} d="M0 0C-8-8-7-22 0-32 5-22 5-9 0 0z" transform={`rotate(${a})`} />)}<circle r="4" /></svg>
       </Grip>
       <Tube label={t('env.wind')} text={text} now={speed.value} range={LIMITS.windSpeed} share={speed.value / top} onShare={(share) => speed.set(Math.round((share * top) / cfg.windStep) * cfg.windStep)} onStep={(d) => speed.set(clampTo(speed.value + d * cfg.windStep, LIMITS.windSpeed))} onDone={speed.flush} />
-      <Ends onHint={onHint} label={t('env.wind')} shown={speed.value.toFixed(1)} value={env.windSpeed} unit={t('unit.ms')} range={LIMITS.windSpeed} step={cfg.typeStep.wind} onCommit={(windSpeed) => onChange({ windSpeed })} top={<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7a2.5 2.5 0 1 1-2.5 2.5" /></svg>} bottom={<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>} />
+      <Ends onHint={onHint} label={t('env.wind')} shown={dec(speed.value, 1)} value={env.windSpeed} unit={t('unit.ms')} range={LIMITS.windSpeed} step={cfg.typeStep.wind} onCommit={(windSpeed) => onChange({ windSpeed })} top={<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7a2.5 2.5 0 1 1-2.5 2.5" /></svg>} bottom={<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>} />
     </div>
   );
 }

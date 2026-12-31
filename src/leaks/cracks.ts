@@ -9,20 +9,20 @@ const cfg = physics.room.leaks, mat = physics.materials, EPS = 1e-6;
 export const chambersOf = (o: Opening): WindowChambers => o.chambers ?? 3;
 const row = (o: Opening): number => chambersOf(o) - 1;
 
-// Deraza: Uw = (1 - f) Ug + f Uf; profil qalinligi nominaldan farq qilsa Uf shunga teskari o'zgaradi. Eshik: tekis yog'och tabaqa
+// Window: Uw = (1 - f) Ug + f Uf; if the profile depth differs from nominal, Uf changes in inverse proportion. Door: flat wooden leaf
 export function openingU(o: Opening): number {
   if (o.kind === 'door') return o.depthM === undefined ? mat.doorU : 1 / (mat.rsi + o.depthM / mat.lambda.wood + mat.rse);
   const nominal = mat.frameDepthM[row(o)], uf = (mat.frameU[row(o)] * nominal) / (o.depthM ?? nominal);
   return (1 - mat.frameShare) * mat.glazingU[o.glazing] + mat.frameShare * uf;
 }
 
-// Tabaqa chokidagi tirqish yuzasi, m2 (yopiq qismi)
+// Gap area at the leaf joint, m2 (closed part)
 export const jointM2 = (o: Opening): number => (o.kind === 'window' ? (cfg.jointMm[row(o)] / 1000) * (2 * o.width + (sashesOf(o).length + 1) * o.height) * (1 - o.openPercent / 100) : 0);
 
-// Devordagi yoriqlar yuzasi, m2 / m2: qalin devorda 0, yupqalashgan sari ko'payadi
+// Crack area in a wall, m2 / m2: 0 in a thick wall, grows as it gets thinner
 export const crackShare = (thickness: number): number => cfg.wallCm2M2 * 1e-4 * clamp((cfg.tightM - thickness) / (cfg.tightM - cfg.looseM), [0, 1]) ** 2;
 
-export interface WallCrack { wall: number; pts: Vec2[]; y: number } // pts: [devor bo'ylab, balandlik], m
+export interface WallCrack { wall: number; pts: Vec2[]; y: number } // pts: [along the wall, height], m
 const rng = (seed: number) => { let s = (seed * 48271 + 11) % 2147483647; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
 
 function crackAt(wall: Wall, height: number, rnd: () => number): Vec2[] {
@@ -37,12 +37,12 @@ function crackAt(wall: Wall, height: number, rnd: () => number): Vec2[] {
   return pts;
 }
 
-// Ketma-ketlik devor indeksiga bog'liq: devor yupqalashganda eski yoriqlar joyida qoladi, yangilari qo'shiladi
+// The sequence depends on the wall index: when a wall gets thinner, old cracks stay in place and new ones are added
 export function wallCracks(project: Project, walls = wallsOf(shapeToPoints(project.room.shape))): WallCrack[] {
   const height = project.room.height, per = crackShare(project.room.wallThickness) / (cfg.crackCm2 * 1e-4);
   const niches = project.objects.flatMap((o) => { const n = nicheOf(o, walls); return n ? [{ wall: n.wall, offset: n.from, width: n.to - n.from, sill: 0, height: n.height }] : []; });
   return walls.flatMap((wall) => {
-    if (isShared(project, wall.index)) return []; // qo'shni xona devori tashqariga chiqmaydi
+    if (isShared(project, wall.index)) return []; // the wall of a neighboring room does not face outside
     const count = Math.round(wall.length * height * per), rnd = rng(wall.index + 1), own = [...project.openings, ...niches].filter((o) => o.wall === wall.index), out: WallCrack[] = [];
     for (let k = 0; out.length < count && k < count * 4 + 8; k++) {
       const pts = crackAt(wall, height, rnd);
@@ -53,7 +53,7 @@ export function wallCracks(project: Project, walls = wallsOf(shapeToPoints(proje
   });
 }
 
-// Tarmoq elementi: deraza choki (pastki va ustki yarmi) yoki bir devordagi yoriqlar (balandlik bo'yicha uch qatlam)
+// Network element: a window joint (lower and upper half) or the cracks of one wall (three layers by height)
 export interface Leak { kind: 'window' | 'wall'; index: number; band: number; area: number; y: number; n: [number, number, number]; wall: number }
 export const BANDS = 3;
 export const bandOf = (y: number, height: number): number => Math.min(BANDS - 1, Math.max(0, Math.floor((y / height) * BANDS)));

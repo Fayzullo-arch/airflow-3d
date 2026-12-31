@@ -119,11 +119,16 @@ button.room-title:hover { border-color: var(--accent); }
 .env-dock .cut-grip:is(:hover, :active, :focus-visible) .cut-knob { animation: none; }
 .env-dock.open:not(.calm) .busy .waves { animation: room-waves 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .cut *, .room-device * { animation: none !important; } }
-@media (max-width: 1440px) {
+@media (max-width: 1600px) {
   .viewport-wrap:not(:fullscreen) .room-gauges { --cut: 58px; gap: 7px; }
   .viewport-wrap:not(:fullscreen) .room-gauges .env-gauge + .env-gauge { padding-left: 7px; }
   .viewport-wrap:not(:fullscreen) .room-gauges .env-ends { width: 36px; }
   .viewport-wrap:not(:fullscreen) .room-row { gap: 3px; }
   .viewport-wrap:not(:fullscreen) .room-add { width: 70px; }
   .viewport-wrap:not(:fullscreen) span.room-title svg { display: none; }
+}
+@media (max-width: 1440px) {
+  .viewport-wrap:not(:fullscreen) .room-gauges { --cut: 52px; gap: 6px; }
+  .viewport-wrap:not(:fullscreen) .room-gauges .env-gauge + .env-gauge { padding-left: 6px; }
+  .viewport-wrap:not(:fullscreen) .env-body:has(.room-gauges) { padding-inline: 10px; }
 }

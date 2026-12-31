@@ -3,7 +3,7 @@ import type { Environment } from '../contracts';
 import { fullEnv, sunOf } from './sun';
 
 const cfg = editor.weather, RAD = Math.PI / 180;
-// snow, cover, haze, gust, day: 0..1; wind: havo harakati yo'nalishi (x, z), birlik vektor
+// snow, cover, haze, gust, day: 0..1; wind: direction the air moves (x, z), unit vector
 export interface Weather { snow: number; cover: number; haze: number; gust: number; day: number; wind: [number, number]; speedMs: number }
 
 export const ramp = (a: number, b: number, v: number): number => {

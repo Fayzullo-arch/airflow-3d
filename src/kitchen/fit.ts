@@ -15,7 +15,7 @@ export const defaultSpec = (wall: number): KitchenSpec => ({
   wall, modules: [], turn: [], style: cfg.style as KitchenStyle, hob: { on: false, powerW: cfg.hobW }, hood: { on: false, flowM3h: cfg.hoodM3h },
 });
 
-// Devor bo'ylab bo'sh oraliqlar: eshiklar, past derazalar va boshqa buyumlar tashlab o'tiladi
+// Free stretches along the wall: doors, low windows and other objects are skipped
 export function freeSpans(project: Project, wall: Wall, skip: string): Vec2[] {
   const busy: Vec2[] = project.openings.filter((o) => o.wall === wall.index && o.sill < cfg.counterM - EPS).map((o) => [o.offset, o.offset + o.width]);
   const top = topOf(project.room.height);
@@ -38,7 +38,7 @@ function flexBlocks(length: number): KitchenModule[] {
   return Array.from({ length: n }, (_, i) => ({ kind: i % 2 ? 'cabinet' : 'drawers', w: i === n - 1 ? cm(length - w * (n - 1) - 0.0049) : w }));
 }
 
-// Devor uzunligiga mos to'plam: bir nechta tartibdan deraza oldiga plita yoki muzlatgich tushmaydigani tanlanadi
+// A set that fits the wall: from several orders, the one with no hob or fridge in front of a window
 export function autoModules(length: number, along: number, windows: Vec2[], corner?: CornerSide): KitchenModule[] | null {
   const base = cfg.blockM, full = length >= 3 * base - EPS;
   if (length < 2 * base - EPS) return null;
@@ -60,7 +60,7 @@ export function autoModules(length: number, along: number, windows: Vec2[], corn
   return best?.list ?? null;
 }
 
-// Sig'masa avval egiluvchan bloklar (shkafcha, tortma) torayadi; keep = hozir o'zgartirilgan blok, u oxirida torayadi
+// If it does not fit, flexible units (cabinet, drawers) get narrower first; keep = the unit just changed, it gets narrower last
 export function squeeze(list: KitchenModule[], room: number, keep = -1): KitchenModule[] | null {
   const out = list.map((m) => ({ ...m, w: cm(clamp(m.w, RANGE)) }));
   for (const pass of [(i: number) => isFlex(out[i]) && i !== keep, (i: number) => i !== keep && !isFlex(out[i]) && out[i].w > cfg.blockM, (i: number) => i === keep]) {
@@ -97,7 +97,7 @@ export function fitKitchen(project: Project, o: Kitchen, keep: { run: 'modules' 
   return { ...o, rotY: facing(wall), pos: [exact(x), 0, exact(z)], size: [w, exact(topOf(project.room.height)), d], seatM: o.corner ? deep : undefined, kitchen: { ...spec, modules, turn } };
 }
 
-// Burchak qo'shilganda uning yonidagi muzlatgich qatorning narigi chetiga o'tadi
+// When a corner is added, the fridge next to it moves to the other end of the row
 export function clearCorner(modules: KitchenModule[], corner: CornerSide): KitchenModule[] {
   const at = corner === 'left' ? 0 : modules.length - 1, f = modules[at];
   if (f?.kind !== 'fridge' || modules.length < 2) return modules;

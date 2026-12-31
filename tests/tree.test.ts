@@ -17,10 +17,10 @@ function yard(env: Partial<Project['env']> = {}, tree = true): Project {
   const project = tree ? (addObject(placed.project, 'tree', 'tree') as { project: Project }).project : placed.project;
   return { ...project, env: { ...project.env, ...env } };
 }
-const oak = (p: Project) => { const o = treeOf(p); if (!o) throw new Error('daraxt yo‘q'); return o; };
+const oak = (p: Project) => { const o = treeOf(p); if (!o) throw new Error('no tree'); return o; };
 
-describe('daraxt: soya va salqin', () => {
-  it('Ber - Lambert: toj markazidan o‘tgan nur, chetdan o‘tgan nur va fasllar', () => {
+describe('tree: shade and coolness', () => {
+  it('Beer - Lambert: a ray through the middle of the crown, a ray at its edge, and the seasons', () => {
     const crown = crownOf({ pos: [0, 0, 0], rotY: 0, size: [2.92, 4.53, 4.29] }, 7), down: Vec3 = [0, 1, 0], under: Vec3 = [crown.center[0], 0, crown.center[2]];
     expect(through(crown, under, down)).toBeCloseTo(Math.exp(-crown.extinction * 2 * crown.radii[1]), 9);
     expect(through(crown, [crown.center[0] + 2 * crown.radii[0], 0, crown.center[2]], down)).toBe(1);
@@ -33,7 +33,7 @@ describe('daraxt: soya va salqin', () => {
     expect([12, 1, 3, 6, 9, 11].map(seasonOf)).toEqual([0, 0, 1, 2, 3, 3]);
   });
 
-  it('bitta daraxt, uydan tashqarida; sudrab uy ichiga kiritilmaydi; bo‘yi chegarada; bekor qilish va saqlash', () => {
+  it('one tree, outside the house; it cannot be dragged into the house; its height is limited; undo and save', () => {
     const store = createStore(), { actions } = store.bridge, now = () => store.bridge.getState().project;
     actions.addObject('tree');
     actions.addObject('tree');
@@ -52,19 +52,19 @@ describe('daraxt: soya va salqin', () => {
     expect(voxelize(yard(), 0.16).types).toEqual(voxelize(yard({}, false), 0.16).types);
   });
 
-  it('yangi daraxt quyoshli deraza oldiga tushadi va undan kirayotgan quyoshni kamaytiradi', () => {
+  it('a new tree goes in front of the sunny window and reduces the sun coming through it', () => {
     const open = yard({}, false), shaded = yard(), grid = voxelize(open, 0.08), sun = sunOf(open.env);
     expect(newTree(open, 'x').pos[2]).toBeGreaterThan(5);
     const [bright, dark] = [open, shaded].map((p) => castSun(grid, p, sun, 0.04).watts);
     expect(bright).toBeGreaterThan(100);
-    expect(dark / bright).toBeLessThan(0.7); // iyul tushi, quyosh 70°: soya daraxt tagiga tushadi, deraza qisman yopiladi
-    const autumn = { ...shaded.env, month: 9 }, mild = sunOf(autumn); // past quyosh: toj derazani to'liqroq yopadi
+    expect(dark / bright).toBeLessThan(0.7); // July noon, sun at 70°: the shade falls under the tree, the window is partly covered
+    const autumn = { ...shaded.env, month: 9 }, mild = sunOf(autumn); // low sun: the crown covers the window more fully
     expect(castSun(grid, { ...shaded, env: autumn }, mild, 0.04).watts / castSun(grid, { ...open, env: autumn }, mild, 0.04).watts).toBeLessThan(dark / bright);
     const winter = { ...shaded, env: { ...shaded.env, month: 1 } }, bare = { ...open, env: winter.env }, low = sunOf(winter.env);
     expect(castSun(grid, winter, low, 0.04).watts / castSun(grid, bare, low, 0.04).watts).toBeGreaterThan(0.4);
   });
 
-  it('devor quyoshda isiydi, soyada kamroq; ochiq derazadan salqinroq havo kiradi', () => {
+  it('a wall warms up in the sun, less in the shade; cooler air enters through an open window', () => {
     const open = wallOutside(yard({}, false)), shaded = wallOutside(yard());
     expect(Math.min(...open)).toBeGreaterThan(HOT.outdoorTempC);
     expect(shaded[1]).toBeLessThan(open[1]);
@@ -78,7 +78,7 @@ describe('daraxt: soya va salqin', () => {
     expect(airDrop({ ...yard().env, outdoorTempC: 0 } as never, crownOf(oak(yard()), 1))).toBe(0);
   });
 
-  it('xona modeli: portga soyadagi havo harorati, har devorga o‘z tashqi harorati beriladi', () => {
+  it('room model: a port gets the air temperature in the shade, each wall its own outer temperature', () => {
     const ajar = (p: Project): Project => ({ ...p, openings: p.openings.map((o) => ({ ...o, openPercent: 100 })) }), dx = 0.16;
     const [open, shaded] = [yard({}, false), yard()].map((p) => { const q = ajar(p), grid = voxelize(q, dx); return { model: buildRoom(grid, q), grid }; });
     const port = open.grid.types.indexOf(CELL.PORT), surface = open.model.setup.flags[port] >>> 8, stride = open.model.setup.surf.length / (open.model.setup.dust?.dsurf.length ?? 1) * 12;
@@ -88,9 +88,9 @@ describe('daraxt: soya va salqin', () => {
     expect(shaded.model.solarW).toBeLessThan(0.75 * open.model.solarW);
   });
 
-  it('soya ko‘rsatkichlari: yozda soyada yer 10 °C dan ko‘p, his qilinadigan harorat 4 - 12 °C past; qishda farq kichik; tunda yo‘q', () => {
+  it('shade figures: in summer the ground is over 10 °C cooler in the shade, it feels 4 - 12 °C cooler; a small difference in winter; none at night', () => {
     const summer = shadeStats(yard()), winter = shadeStats(yard({ month: 1, outdoorTempC: 0 }));
-    if (!summer || !winter) throw new Error('ko‘rsatkich yo‘q');
+    if (!summer || !winter) throw new Error('no figures');
     expect(summer.groundC - summer.shadeGroundC).toBeGreaterThan(10);
     expect(summer.feelsC - summer.shadeFeelsC).toBeGreaterThan(4);
     expect(summer.feelsC - summer.shadeFeelsC).toBeLessThan(12);

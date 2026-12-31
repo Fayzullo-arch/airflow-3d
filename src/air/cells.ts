@@ -11,7 +11,7 @@ import { CELL, type VoxelGrid, type VoxelMeta } from '../voxel/voxelizer';
 const cfg = physics.airq.person;
 export interface PersonCells { id: string; co2Lh: number; source: number[]; breath: number[] }
 
-// source: yuz oldida nafas chiqadigan kataklar; breath: bosh atrofida (tepasidan tashqari) nafas olinadigan kataklar
+// source: cells in front of the face where breath leaves; breath: cells around the head (except above) where air is inhaled
 export function peopleCells({ types, meta: { nx, ny, nz, dx, origin } }: Pick<VoxelGrid, 'types' | 'meta'>, project: Project): PersonCells[] {
   const near = (p: Vec3, reach: number): { cell: number; d: number; y: number }[] => {
     const lo = p.map((v, a) => Math.max(0, Math.floor((v - reach - origin[a]) / dx))), hi = p.map((v, a) => Math.min([nx, ny, nz][a] - 1, Math.floor((v + reach - origin[a]) / dx))), out: { cell: number; d: number; y: number }[] = [];
@@ -29,13 +29,13 @@ export function peopleCells({ types, meta: { nx, ny, nz, dx, origin } }: Pick<Vo
   });
 }
 
-// Odam tanasi kataklari: sirt emas, chang cho'kishi chizilmaydi (tana - isitgich `<id>-body`, qolgani - person obyekti)
+// Cells of the human body: not a surface, no settled dust is drawn (the body is the heater `<id>-body`, the rest is the person object)
 export function bodyCells(project: Project): (type: number, index: number) => boolean {
   const { heaters, objects } = withKitchen(project), warm = new Set(heaters.flatMap((h, k) => (h.id.endsWith('-body') ? [k + 1] : []))), solid = new Set(objects.flatMap((o, k) => (isPerson(o) ? [k + 1] : [])));
   return (type, index) => (type === CELL.HEATER ? warm : type === CELL.SOLID ? solid : null)?.has(index) ?? false;
 }
 
-// Tuman chegarasi (daraja): nafas balandligidagi havoning eng yomon top ulushi; chegaradan oshmagan joy bo'yalmaydi. Birinchisi och, ikkinchisi to'q binafsha tuman uchun
+// Fog threshold (level): the worst `top` share of the air at breathing height; places below the limit are not colored. The first is for the light, the second for the dark violet fog
 export function worstLevels({ data }: Pick<AirVolume, 'data'>, top: number): [number, number] {
   const n = data.length / 8, step = Math.max(1, Math.floor(n / editor.volume.rangeSamples)), values = new Float32Array(Math.ceil(n / step));
   let count = 0;
@@ -44,7 +44,7 @@ export function worstLevels({ data }: Pick<AirVolume, 'data'>, top: number): [nu
   return [Math.max(1, from), Math.max(2, from)];
 }
 
-// Eng yomon joylar: har belgi bo'yicha bandagi eng katta qiymat; hech biri chegaradan oshmasa faqat eng dim joy
+// Worst places: the largest value in the band for each sign; if none is above its limit, only the most stale spot
 export function peaksOf(v: AirVolume, meta: VoxelMeta): { sign: number; value: number; at: Vec3 }[] {
   const { dims: [cx, cy], data, factor } = v, cell = factor * meta.dx, best = [0, 1, 2].map((sign) => ({ sign, value: 0, i: -1 }));
   for (let i = 0; i * 8 < data.length; i++) {

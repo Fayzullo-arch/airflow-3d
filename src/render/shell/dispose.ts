@@ -7,8 +7,8 @@ type Internals = { backend: { has(o: object): boolean; get(o: object): { buffer?
 const KEEP_ROOTS = 3;
 export interface Bin { drop(root: Object3D): void; flush(): void; clear(root: Object3D): void }
 
-// three r180: chizish yozuvi (RenderObject) faqat material o'chirilganda bo'shatiladi, umumiy (keep) material va soya / aks o'tishlarida oqib qoladi: ob'ekt bo'yicha ro'yxat yuritiladi.
-// Eski sahna yangisi chizilgandan keyin (flush) bo'shatiladi: umumiy shaderlar qayta kompilyatsiya qilinmaydi. renderer.init() dan keyin chaqiriladi
+// three r180: a draw record (RenderObject) is freed only when its material is disposed, so it leaks for shared (keep) materials and in shadow / reflection passes: a list is kept per object.
+// The old scene is freed after the new one has been drawn (flush): shared shaders are not recompiled. Called after renderer.init()
 export function createBin(renderer: WebGPURenderer): Bin {
   const { backend, _objects: list, _bindings: links } = renderer as unknown as Internals, make = list.createRenderObject.bind(list), drawn = new WeakMap<object, Set<Drawn>>(), waiting: Object3D[] = [];
   list.createRenderObject = (...args) => {
@@ -16,14 +16,14 @@ export function createBin(renderer: WebGPURenderer): Bin {
     drawn.set(object, all.add(made));
     made.onDispose = () => {
       all.delete(made);
-      // shu ob'ektning o'z uniform buferlari (D3D12 da har biri kamida 64 KB); guruhi umumiy bo'lganlariga tegilmaydi
+      // the object's own uniform buffers (each takes at least 64 KB in D3D12); those with a shared group are left alone
       const own = (made._bindings ?? []).flatMap((group) => group.bindings).filter((b) => b.isUniformBuffer && b.groupNode?.shared !== true && backend.has(b));
       free();
       for (const b of own) { backend.get(b).buffer?.destroy(); backend.delete(b); }
     };
     return made;
   };
-  // Bir xil materiallar umumiy shablondan nusxa oladi; shablonning birinchi rasmi o'chirilgan bo'lsa nusxada rasm null bo'lib, har kadr xato bilan to'xtaydi (qora ekran): o'z rasmi qaytariladi
+  // Equal materials copy a shared template; if the first picture of the template was deleted, the copy's picture is null and every frame stops with an error (black screen): its own picture is put back
   const init = links._init.bind(links);
   links._init = (group) => {
     for (const b of group.bindings) if (b.isSampler && !b.texture && b.textureNode) b.texture = b.textureNode.value;
@@ -32,7 +32,7 @@ export function createBin(renderer: WebGPURenderer): Bin {
   const clear = (root: Object3D) => root.traverse((node) => {
     const mesh = node as Mesh, material = mesh.material as Material | Material[] | undefined;
     mesh.geometry?.dispose();
-    // geometriya avval soyada chizilsa, dispose() faqat position buferini bo'shatadi; qolgan atributlar shu yerda
+    // if the geometry was first drawn in a shadow, dispose() frees only the position buffer; the other attributes are freed here
     for (const attribute of Object.values(mesh.geometry?.attributes ?? {})) if (backend.has(attribute)) backend.destroyAttribute(attribute);
     for (const one of [...(drawn.get(node) ?? [])]) one.dispose();
     (Array.isArray(material) ? material : material ? [material] : []).forEach((m) => { if (!m.userData.keep) m.dispose(); });

@@ -21,7 +21,7 @@ function context(w: number, h: number, fill: string): Ctx {
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) throw new Error('canvas 2d yo‘q');
+  if (!ctx) throw new Error('canvas 2d is not available');
   ctx.fillStyle = fill;
   ctx.fillRect(0, 0, w, h);
   return ctx;
@@ -73,20 +73,20 @@ export function clouds(c: Ctx, rnd: Rnd, w: number, h: number, count: number, ra
   }
 }
 
-// Materiallar bir marta yaratiladi va saqlanadi (userData.keep): sahna qayta qurilganda shader qayta yig'ilmaydi
+// Materials are created once and kept (userData.keep): shaders are not recompiled when the scene is rebuilt
 export function keep<T extends Material>(key: string, make: () => T): T {
   let made = kept.get(key) as T | undefined;
   if (!made) { kept.set(key, (made = make())); made.userData.keep = true; }
   return made;
 }
 
-// Aksini o'zi chizadigan pol: chiroq va atrofning yaltirashi (specular) qo'shilmaydi, aks holda aks ikki marta hisoblanadi
+// A floor that draws its own reflection: the specular of lights and surroundings is not added, otherwise the reflection would count twice
 class Polished extends MeshStandardNodeMaterial {
   setupSpecular(): void { specularColor.assign(vec3(0)); specularF90.assign(0); }
 }
 
 type Surface = keyof typeof pbr.surfaces;
-// arm teksturasi: R = AO, G = g'adir-budurlik, B = metallik; UV metrda, tile = rasm necha metrni qoplaydi
+// arm texture: R = AO, G = roughness, B = metalness; UV in meters, tile = how many meters the picture covers
 function scanned(name: Surface, shiny = false): MeshStandardNodeMaterial {
   const c = pbr.surfaces[name], [map, normalMap, arm] = (['map', 'nor', 'arm'] as const).map((kind) => picture(`tex/${name}-${kind}.webp`, { srgb: kind === 'map', repeat: true, flip: true }).texture);
   for (const t of [map, normalMap, arm]) t.repeat.set(1 / c.tileM, 1 / c.tileM);

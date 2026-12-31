@@ -13,8 +13,8 @@ const item = (id: string, x: number, selected: boolean) => {
 };
 const at = (x: number) => new Raycaster(new Vector3(x, 5, 0), new Vector3(0, -1, 0));
 
-describe('sahnada tanlash', () => {
-  it('tanlangan buyum ramkasi yonidagi buyumga bosishni ushlab olmaydi', () => {
+describe('selecting in the scene', () => {
+  it('the frame of the selected object does not catch a click on the object next to it', () => {
     const items = [item('a', 0, true), item('b', 0.6, false)];
     expect(pickHit(at(0.6), items)?.info.selection).toEqual({ type: 'object', id: 'b' });
     expect(pickHit(at(0), items)?.info.selection).toEqual({ type: 'object', id: 'a' });

@@ -1,11 +1,10 @@
 import type { Group } from 'three/webgpu';
 import { annexPlans } from '../../annex/plan';
 import type { UiState } from '../../contracts';
-import { t } from '../../i18n';
+import { num, t } from '../../i18n';
 import { createBadges, type Badge } from '../people/badge';
 
-const num = (v: number, digits = 0) => v.toFixed(digits).replace('.', ',');
-// Qo'shni xona ustidagi yozuv: harorati va biz bilan almashayotgan havosi
+// Label above a neighboring room: its temperature and the air it exchanges with us
 export function createAnnexLabels(view: { overlay: Group; invalidate(): void }): { sync(state: UiState): void } {
   const badges = createBadges();
   let shown = '';

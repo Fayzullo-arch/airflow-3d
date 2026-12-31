@@ -8,15 +8,15 @@ import { slotsOf } from './ports';
 
 const { air, zone: cfg } = physics;
 interface Mean { inn: number; out: number; heatW: number }
-// 3D hisob (portlarda o'lchangan oqim) va qo'shni xonalar balansi orasidagi bog'lanish; har statistika qadamida bir marta
+// Link between the 3D calculation (flow measured at the ports) and the balance of the neighboring rooms; once per statistics step
 export interface ZoneLink {
   read(): Promise<SlotFlux[] | null>;
-  step(model: RoomModel, flux: SlotFlux[] | null, s: CoreStats, dt: number): boolean; // true: port harorati va bosimi yangilandi
+  step(model: RoomModel, flux: SlotFlux[] | null, s: CoreStats, dt: number): boolean; // true: the port temperature and pressure were updated
   clear(): void;
   stats(model: RoomModel | null, was?: AnnexStats[]): AnnexStats[] | undefined;
 }
 
-// Port oldidagi katak markazidagi tezlikdan olingan sarfda bir necha foiz xato bo'ladi; xona havosi siqilmaydi: kirgan = chiqqan. Farq hamma portga sarfiga mos taqsimlanadi
+// The flow taken from the velocity at the cell center in front of the port has an error of a few percent; the room air is incompressible: in = out. The difference is shared among all ports in proportion to their flow
 export function balanced(flux: SlotFlux[], netLattice: number): SlotFlux[] {
   const inn = flux.reduce((s, f) => s + f.inn, 0), out = flux.reduce((s, f) => s + f.out, 0), k = inn + out > 0 ? Math.min(1, Math.max(-1, (inn - out + netLattice) / (inn + out))) : 0;
   return flux.map((f) => ({ ...f, inn: f.inn * (1 - k), out: f.out * (1 + k) }));

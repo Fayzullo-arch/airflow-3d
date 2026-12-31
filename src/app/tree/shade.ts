@@ -2,25 +2,26 @@ import type { Group } from 'three/webgpu';
 import editor from '../../../config/editor.json';
 import type { Project, Vec2 } from '../../contracts';
 import { boundsOf, shapeToPoints } from '../../geometry/shape';
-import { t } from '../../i18n';
+import { dec, onLang, t } from '../../i18n';
 import type { Store } from '../../project/store';
 import { createBadges } from '../../render/people/badge';
 import { sunOf } from '../../solar/sun';
 import { shadeStats } from '../../tree/climate';
 import { crownOf, treeOf } from '../../tree/crown';
 
-const cfg = editor.outdoor.badge, deg = (v: number) => v.toFixed(1).replace('.', ',');
+const cfg = editor.outdoor.badge, deg = (v: number) => dec(v, 1);
 
-// Daraxt yonidagi ikki yozuv: soyada va quyoshda his qilinadigan harorat; hisob loyiha o'zgarganda bir marta
+// Two labels next to the tree: felt temperature in the shade and in the sun; calculated once when the project changes
 export function createShade(view: { overlay: Group; invalidate(): void }, store: Pick<Store, 'bridge' | 'setStats'>): { sync(project: Project): void } {
   const badges = createBadges();
   let last: Project | null = null;
   view.overlay.add(badges.group);
+  onLang(() => { last = null; });
   return {
     sync(project) {
       if (project === last) return;
       last = project;
-      const shade = shadeStats(project), tree = treeOf(project), tone = (c: number) => (c < cfg.coldC ? -1 : cfg.feelsC.filter((limit) => c > limit).length); // UTCI bosqichlari: 9 / 26 / 38 °C
+      const shade = shadeStats(project), tree = treeOf(project), tone = (c: number) => (c < cfg.coldC ? -1 : cfg.feelsC.filter((limit) => c > limit).length); // UTCI steps: 9 / 26 / 38 °C
       if (JSON.stringify(shade) !== JSON.stringify(store.bridge.getState().stats.shade ?? null)) store.setStats({ shade });
       view.invalidate();
       if (!shade || !tree) return badges.set([]);

@@ -24,12 +24,12 @@ const SURF = { NONE: 0, WALL: 1, OPENINGS: 2 } as const, SOFT = new Set<string |
 
 export interface HeaterModel { surface: number; faces: number; powerW: number; on: boolean; thermostatC?: number; probe: number; cooling: boolean; fan: boolean }
 export interface RoomModel {
-  setup: SimSetup; heaters: HeaterModel[]; fans: number[]; volumeM3: number; achInf: number; solarW: number; // solarW: derazadan kirib xona sirtlariga tushgan quyosh quvvati
+  setup: SimSetup; heaters: HeaterModel[]; fans: number[]; volumeM3: number; achInf: number; solarW: number; // solarW: solar power that enters through windows and falls on the room surfaces
   warn: boolean; floorM2: number; cellM3: number;
-  wattsPerLattice: number; // (K * katak / qadam) -> W
-  flowPerLattice: number; // port bo'ylab yig'ilgan u_lat -> m3/s
-  zones: Zone[]; restart(): void; outside: boolean; refM: number; netIn(): number; gapIn(): number; supplies: { surface: number; zone: Zone }[]; // outside: tashqariga ochiq teshik bor; refM: ularning o'rtacha balandligi, m; netIn: portlardan boshqa hamma joydan (quvur, tirqish) sof kirgan havo, m3/s; gapIn: yopiq eshik tagidan qo'shni xonadan kirgan havo, m3/s; supplies: shu xona havosi kiradigan yuzalar
-  surfaces(active: boolean[], intakeC?: number[]): Float32Array; // fans: so'rish harorati zondi (setup.probes indeksi, -1 yo'q)
+  wattsPerLattice: number; // (K * cell / step) -> W
+  flowPerLattice: number; // u_lat collected over a port -> m3/s
+  zones: Zone[]; restart(): void; outside: boolean; refM: number; netIn(): number; gapIn(): number; supplies: { surface: number; zone: Zone }[]; // outside: there is an opening to the outside; refM: their mean height, m; netIn: net air coming in from everywhere except ports (ducts, gaps), m3/s; gapIn: air from the neighboring room under a closed door, m3/s; supplies: faces where the air of that room enters
+  surfaces(active: boolean[], intakeC?: number[]): Float32Array; // fans: probe of the suction temperature (index in setup.probes, -1 none)
 }
 
 export const wallU = (room: Room): number => 1 / (materials.rsi + room.wallThickness / materials.lambda[room.wallMaterial] + materials.rse);
@@ -40,7 +40,7 @@ export function buildRoom(grid: VoxelGrid, source: Project, dtMax = Infinity, zo
   const { nx, ny, nz, dx, origin } = grid.meta;
   const { types, aux } = grid;
   const { env, openings, heaters, objects, room } = project;
-  const heat0 = SURF.OPENINGS + 2 * openings.length, textile = heat0 + heaters.length, carpet = textile + 1, ground = carpet + 1, panel = ground + 1, fan0 = panel + 1; // ground - pol va shift, panel - qattiq jihoz
+  const heat0 = SURF.OPENINGS + 2 * openings.length, textile = heat0 + heaters.length, carpet = textile + 1, ground = carpet + 1, panel = ground + 1, fan0 = panel + 1; // ground - floor and ceiling, panel - solid furniture
   const fans = fansOf(project, zones.map((z) => z.node)), fanGrid = createFanGrid(grid, fans), strip0 = fan0 + FAN_PARTS * fans.length;
   const strips = heaters.map((h, k) => ({ k, box: boxOf(h) })).filter(({ k }) => isBaseboard(heaters[k]));
   const drape = strip0 + strips.length, curtains = objects.filter((c) => c.kind === 'curtain');
@@ -50,8 +50,8 @@ export function buildRoom(grid: VoxelGrid, source: Project, dtMax = Infinity, zo
     return s >= 0 ? strip0 + s : curtains.some((c) => curtainCovers(c, x, y, z, cfg.curtainReachM + dx)) ? drape : SURF.WALL;
   };
   const slots = slotsOf(zones), side = slots[ZONE.LOW]?.zone, floor = slots[ZONE.STAIR]?.zone, lower = floor?.plan.annex.place === 'below', wallC = wallOutside(project), portC = openingsOutside(project);
-  const sun0 = drape + 1, leak0 = sun0 + 7 + Number(lower), leaky = leakCells(grid, project), wall0 = leak0 + leaksOf(project).leaks.length, zone0 = wall0 + wallC.length, deck = zone0 + ZONE.DECK; // wall0 + i: devor i (tashqarisi quyosh va soyaga bog'liq), zone0: qo'shni xona ulanishlari
-  const SUN_BASES = [SURF.NONE, SURF.WALL, textile, carpet, drape, ground, panel, ...(lower ? [deck] : [])], outer = new Map<number, [number, number, number]>(); // yuza -> [harorat yig'indisi, tashqi kataklar, qo'shni xonaga qaragan kataklar]
+  const sun0 = drape + 1, leak0 = sun0 + 7 + Number(lower), leaky = leakCells(grid, project), wall0 = leak0 + leaksOf(project).leaks.length, zone0 = wall0 + wallC.length, deck = zone0 + ZONE.DECK; // wall0 + i: wall i (its outside depends on sun and shade), zone0: neighboring room links
+  const SUN_BASES = [SURF.NONE, SURF.WALL, textile, carpet, drape, ground, panel, ...(lower ? [deck] : [])], outer = new Map<number, [number, number, number]>(); // face -> [sum of temperature, outer cells, cells facing a neighboring room]
   const srcTop = Math.max(1, Math.round(dcfg.sourceTopM / dx));
   const flags = new Uint32Array(types.length);
   let fluid = 0, ports = 0, links = 0, ySum = 0, yMin = ny, yMax = 0, srcCells = 0, floorCells = 0;
@@ -111,7 +111,7 @@ export function buildRoom(grid: VoxelGrid, source: Project, dtMax = Infinity, zo
   fans.forEach((f, k) => { if (f.kind === 'vent' && fanFlow.flows[k].probe < 0) fanFlow.flows[k].probe = middle(); });
 
   const dTK = Math.abs(env.indoorStartC - env.outdoorTempC);
-  const power = heaters.reduce((sum, h) => sum + (h.on && !isFanHeater(h) && !h.id.endsWith('-body') ? h.powerW : 0), cast.watts); // odam tanasi (<= 85 W, sochilgan) vaqt qadamini belgilamaydi: odam surilganda dt o'zgarmaydi
+  const power = heaters.reduce((sum, h) => sum + (h.on && !isFanHeater(h) && !h.id.endsWith('-body') ? h.powerW : 0), cast.watts); // the human body (<= 85 W, scattered) does not set the time step: dt does not change when a person moves
   const gust = windHeads(project).capped, draught = Math.sqrt(2 * Math.max(0, ...openings.map((o, k) => (o.openPercent > 0 ? Math.abs(gust[k]) : 0))));
   const speed = Math.max(ports ? stackSpeed(dTK, (yMax - yMin + 1) * dx) : 0, ports ? draught : 0, zones.length ? stackSpeed(physics.zone.linkDT, room.height) : 0, plumeSpeed(power), ...fanFlow.flows.map((p) => p.speed));
   const dt = Math.min(timeStep(dx, speed), dtMax);
@@ -142,7 +142,7 @@ export function buildRoom(grid: VoxelGrid, source: Project, dtMax = Infinity, zo
 
   const gaps = fans.flatMap((f, k) => (f.kind === 'vent' ? (f.supply ?? []).flatMap((q, p) => (q.zone !== undefined && zones[q.zone] ? [{ surface: fan0 + FAN_PARTS * k + p + 1, zone: zones[q.zone], fan: k, part: p }] : [])) : []));
   let refreshDust: (() => void) | null = null;
-  // Portdan boshqa hamma joydan (tirqish, eshik tagi, teskari tortish) kirayotgan havo, 1/soat
+  // Air coming in from everywhere except ports (gaps, under the door, reverse draft), 1/h
   const inflowAch = () => ((fans.reduce((sum, f, k) => { const w = fanFlow.flows[k]; return sum + (f.kind === 'vent' || f.kind === 'hood' ? (w.reverse ? w.m3s : 0) + (w.supply ?? []).reduce((s, q, p) => s + (f.supply?.[p].zone === undefined ? Math.max(0, q) : 0), 0) : 0); }, 0) + leak.m3s.reduce((s, q) => s + Math.max(0, q), 0)) * 3600) / (fluid * dx * dx * dx);
   const every = Math.max(1, Math.round(physics.walls.stepS / dt)), slabs = slabsOf(project, every * dt), radiantOf = (kind: string) => (physics.walls.radiantShare as Record<string, number>)[kind] ?? 0;
   const params = { ...roomParams(dx, env, ports ? ySum / ports : 0, dt), toG }, meanOf = (z?: Zone) => (z ? (z.t[0] + z.t[1]) / 2 : env.outdoorTempC);

@@ -1,6 +1,6 @@
 import type { AnnexStats } from '../contracts';
 
-// Qo'shni xonadagi CO2 ortig'i (ppm) va havo yoshi (s): to'liq aralashgan havo balansi, V dC/dt = Q_bizdan (C_biz - C) + Q_tashqi (0 - C); yosh har soniyada 1 s ga oshadi
+// CO2 excess (ppm) and age of air (s) in the neighboring room: balance of fully mixed air, V dC/dt = Q_from_us (C_ours - C) + Q_out (0 - C); the age grows by 1 s every second
 export interface Gas { co2: number; age: number }
 const HOUR = 3600;
 

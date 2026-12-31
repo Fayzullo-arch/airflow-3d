@@ -4,19 +4,19 @@ import { CX, CY, CZ, OPP, Q, WT } from '../lbmProbe';
 export const KIND = { FLUID: 0, SOLID: 1, PORT: 2 } as const;
 export const SURF_STRIDE = 16, DSURF_STRIDE = 12;
 export const BYTES_PER_CELL = 2 * Q * 4 + 8 + 4 + 16 + 32;
-export const BACKUP_BYTES_PER_CELL = Q * 4 + 4 + 16 + 8 + 16; // NaN dan tiklash nusxasi: h, T, macro, chang, acc
-export const COMFORT_BYTES_PER_CELL = 16; // komfort o'rtachalari: |u|, |u|^2, T, yig'ilgan vaqt
-export const cellBytes = (half: boolean): number => BYTES_PER_CELL + BACKUP_BYTES_PER_CELL + COMFORT_BYTES_PER_CELL - (half ? 3 * Q * 2 : 0); // h 16 bitda: 3 nusxa x 19 x 2 B kam
+export const BACKUP_BYTES_PER_CELL = Q * 4 + 4 + 16 + 8 + 16; // copy for recovery from NaN: h, T, macro, dust, acc
+export const COMFORT_BYTES_PER_CELL = 16; // comfort averages: |u|, |u|^2, T, collected time
+export const cellBytes = (half: boolean): number => BYTES_PER_CELL + BACKUP_BYTES_PER_CELL + COMFORT_BYTES_PER_CELL - (half ? 3 * Q * 2 : 0); // h in 16 bits: 3 copies x 19 x 2 B less
 export interface CoreParams { tau0: number; les: number; gBeta: number; tRef: number; alpha0: number; invPrt: number; yRef: number; zeta: number; toG?: number } // toG: W/(m2 K) -> lattice (dt / (rho cp dx))
 type Pair = [number, number];
-// vs, vt, src: chang qadamiga (every * dt) lattice birliklarida; srcTop, breath: katak indeksi (y); dsurf: 12 f32 = ks, gInf, gPur, gOut, cInF, cInC, tozalash ulushi, 1 / u0, elektr dreyfi F, C, termoforez a, b (issiqlik oqimi havodan yuzaga = a h_c (T - T_s) + b, K / qadam)
+// vs, vt, src: per dust step (every * dt) in lattice units; srcTop, breath: cell index (y); dsurf: 12 f32 = ks, gInf, gPur, gOut, cInF, cInC, cleaned share, 1 / u0, electric drift F, C, thermophoresis a, b (heat flux from air to surface = a h_c (T - T_s) + b, K / step)
 export interface DustParams { every: number; vs: Pair; vt: number; invSc: number; src: Pair; srcTop: number; breath: Pair; c0: Pair; cRef: Pair }
-export interface DustSetup { params: DustParams; dsurf: Float32Array; loops?: { base: number; parts: number }[]; zone?: number } // loops: havoni xonaga qaytaradigan qurilmalar yuzalari (birinchi yuza, soni); zone: qo'shni xona ulanishlari yuzasi boshi
+export interface DustSetup { params: DustParams; dsurf: Float32Array; loops?: { base: number; parts: number }[]; zone?: number } // loops: faces of devices that return air to the room (first face, count); zone: start of the neighboring room link faces
 export interface DustStats { sum: Pair; breathF: number; breathN: number; dep: number; pur: number; port: number; src: number }
 export interface SimSetup {
   dims: [number, number, number]; flags: Uint32Array; surf: Float32Array; params: CoreParams; t0: number; dt: number; probes?: number[]; dust?: DustSetup; walls?: WallSetup;
 }
-// every: devor qadami (oqim qadamlarida), start: har yuzaning boshlang'ich sirt harorati, mrt: sirtlarning o'rtacha harorati
+// every: wall step (in flow steps), start: initial surface temperature of each face, mrt: mean surface temperature
 export interface WallSetup { every: number; start: Float32Array; mrt: number }
 export interface CoreState {
   h: Float32Array; hNext: Float32Array; t: Float32Array; tNext: Float32Array; macro: Float32Array;
@@ -25,10 +25,10 @@ export interface CoreState {
 export interface CoreStats {
   count: number; meanT: number; minT: number; maxT: number; ek: number; maxU: number; bad: number; portIn: number; probes: number[]; dust: DustStats; heat: HeatHeld;
 }
-// Isitgich himoyasi (heaterLimit) ushlab qolgan issiqlik ulushi: open = old, yon va tepa yuzlar (tagidagi qamalgan havo kirmaydi), all = hamma yuzlar
+// Share of heat held back by the heater guard (heaterLimit): open = front, side and top faces (trapped air underneath is not counted), all = all faces
 export interface HeatHeld { open: number; all: number }
 export const heatHeld = ([want, held, wantAll, heldAll]: number[]): HeatHeld => ({ open: want > 0 ? held / want : 0, all: wantAll > 0 ? heldAll / wantAll : 0 });
-// flow: yuz orqali o'tish, lattice / qadam (+ chiqib ketadi, - kiradi); wall: 3 qatlam, c = dt_devor / C (m2 K / W), k = qatlamlararo va tashqi o'tkazuvchanlik (W/(m2 K)); rad = sirtga tushgan nur (W/m2)
+// flow: transfer through the face, lattice / step (+ leaves, - enters); wall: 3 layers, c = dt_wall / C (m2 K / W), k = conductance between layers and to the outside (W/(m2 K)); rad = light on the surface (W/m2)
 export interface Surface { t?: number; g?: number; q?: number; zeta?: number; u?: [number, number, number]; flow?: number; wall?: { c: number[]; k: number[]; tOut: number }; rad?: number }
 
 export const flagOf = (kind: number, surface = 0): number => kind | (surface << 8);
@@ -56,7 +56,7 @@ function indexer([nx, ny, nz]: SimSetup['dims']) {
   return (x: number, y: number, z: number): number => ((x + nx) % nx) + nx * (((y + ny) % ny) + ny * ((z + nz) % nz));
 }
 
-// To'qnashuv: siljish 1/tau, qolgan momentlar qat'iy tezlikda (PHYSICS.md)
+// Collision: shear 1/tau, the other moments at fixed rates (PHYSICS.md)
 const { bulk, odd, high } = physics.lbm.rates;
 export function cpuFlowStep(setup: SimSetup, s: CoreState): void {
   const { dims: [nx, ny, nz], flags, surf, params: p } = setup;
@@ -116,17 +116,17 @@ export function cpuFlowStep(setup: SimSetup, s: CoreState): void {
 
 const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const;
 const FACE_K = Math.fround(physics.room.fans.faceK), WALL_MIN = Math.fround(physics.dust.wall.min), WALL_MAX = Math.fround(physics.dust.wall.max);
-// Termoforez (Talbot va b., 1980): K_th = 2 Cs (kr + Ct Kn) Cc / ((1 + 3 Cm Kn)(1 + 2 kr + 2 Ct Kn)), Kn = 2 lambda / d; THERMO = K_th x Pr, issiqlik oqimi konvektiv
+// Thermophoresis (Talbot et al., 1980): K_th = 2 Cs (kr + Ct Kn) Cc / ((1 + 3 Cm Kn)(1 + 2 kr + 2 Ct Kn)), Kn = 2 lambda / d; THERMO = K_th x Pr, convective heat flux
 export const KELVIN = Math.fround(physics.air.kelvin);
 export const THERMO = physics.dust.diameterM.map((d) => {
   const { cs, ct, cm, kRatio } = physics.dust.thermo, kn = (2 * physics.dust.meanFreePathM) / d, cc = 1 + (2.52 * physics.dust.meanFreePathM) / d;
   return Math.fround(((2 * cs * (kRatio + ct * kn) * cc) / ((1 + 3 * cm * kn) * (1 + 2 * kRatio + 2 * ct * kn))) * physics.air.pr);
 });
-// Sirt va havo orasidagi konvektiv koeffitsient (ISO 6946): ey - sirtdan havoga yo'nalish, d = T_havo - T_sirt
+// Convective coefficient between a surface and the air (ISO 6946): ey - direction from the surface to the air, d = T_air - T_surface
 const { hc } = physics.walls;
 const hConv = (ey: number, d: number): number => (ey === 0 ? hc.side : ey * d < 0 ? hc.up : hc.down);
-export const H_RAD = 4 * physics.walls.emissivity * physics.walls.sigma * physics.walls.tK ** 3; // chiziqli nurlanish, W/(m2 K)
-export const WALL_MARK = -1; // qattiq katak macro si: T2, T3, 0, belgi
+export const H_RAD = 4 * physics.walls.emissivity * physics.walls.sigma * physics.walls.tK ** 3; // linear radiation, W/(m2 K)
+export const WALL_MARK = -1; // macro of a solid cell: T2, T3, 0, mark
 const fanIn = (surf: Float32Array, o: number, ex: number, ey: number, ez: number) => -(surf[o + 4] * ex + surf[o + 5] * ey + surf[o + 6] * ez);
 
 export function cpuTempStep(setup: SimSetup, s: CoreState): void {
@@ -168,7 +168,7 @@ export function cpuTempStep(setup: SimSetup, s: CoreState): void {
   [s.t, s.tNext] = [s.tNext, s.t];
 }
 
-// Devor va jihozlar: sirt va ikki ichki qatlam (sirt t da, ichkilari macro da), sirtlararo nurlanish o'rtacha sirt harorati orqali
+// Walls and furniture: the surface and two inner layers (surface in t, inner ones in macro), radiation between surfaces through the mean surface temperature
 export function cpuWallStep(setup: SimSetup, s: CoreState): void {
   const { dims: [nx, ny, nz], flags, surf } = setup, at = indexer(setup.dims);
   let sum = 0, area = 0;

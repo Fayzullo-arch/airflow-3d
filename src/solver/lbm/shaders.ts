@@ -12,26 +12,26 @@ const W_BULK = ${physics.lbm.rates.bulk.toFixed(4)};
 const W_ODD = ${physics.lbm.rates.odd.toFixed(4)};
 const W_HIGH = ${physics.lbm.rates.high.toFixed(4)};
 const OPP = array<u32, 19>(${OPP.map((o) => `${o}u`).join(', ')});
-// dims = nx, ny, nz, n; a = tau0, les, gBeta (lattice), tRef (C); b = alpha0, 1/Pr_t, yRef (katak), zeta (port yo'qotishi); c = tBadMin, tBadMax (C), uBad^2, W/(m2 K) -> lattice
-// chang: d = nafas zonasi y0, y1, manba y1 (katak), k (oqim qadami / chang qadami); e = vsF, vsC, vt (lattice / chang qadami), 1/Sc_t; f = manba F, C (mkg/m3 / chang qadami), cRef F, C (mkg/m3)
+// dims = nx, ny, nz, n; a = tau0, les, gBeta (lattice), tRef (C); b = alpha0, 1/Pr_t, yRef (cell), zeta (port loss); c = tBadMin, tBadMax (C), uBad^2, W/(m2 K) -> lattice
+// dust: d = breathing zone y0, y1, source y1 (cell), k (flow steps / dust step); e = vsF, vsC, vt (lattice / dust step), 1/Sc_t; f = source F, C (ug/m3 / dust step), cRef F, C (ug/m3)
 @group(0) @binding(0) var<uniform> p: P;
-fn hconv(ey: i32, d: f32) -> f32 { return select(select(${hc.down.toFixed(4)}, ${hc.up.toFixed(4)}, f32(ey) * d < 0.0), ${hc.side.toFixed(4)}, ey == 0); } // ey: sirtdan havoga, d = T_havo - T_sirt
+fn hconv(ey: i32, d: f32) -> f32 { return select(select(${hc.down.toFixed(4)}, ${hc.up.toFixed(4)}, f32(ey) * d < 0.0), ${hc.side.toFixed(4)}, ey == 0); } // ey: from the surface to the air, d = T_air - T_surface
 fn cell(s: vec3i) -> u32 {
   let d = vec3i(p.dims.xyz);
   let w = (s + d) % d;
   return u32(w.x) + p.dims.x * (u32(w.y) + p.dims.y * u32(w.z));
 }`;
 
-// HF = taqsimot funksiyalarining saqlash turi: f16 (xotira oqimi ikki baravar kam) yoki f32; hisob f32 da
+// HF = storage type of the distributions: f16 (half the memory traffic) or f32; the calculation is in f32
 export const flowWgsl = (half: boolean): string => `${half ? 'enable f16;\nalias HF = f16;' : 'alias HF = f32;'}
 ${HEAD}
 @group(0) @binding(1) var<storage, read> src: array<HF>; // h = f - w, SoA: h[q * n + x + nx * (y + ny * z)]
 @group(0) @binding(2) var<storage, read_write> dst: array<HF>;
-@group(0) @binding(3) var<storage, read> tin: array<f32>; // harorat, C
+@group(0) @binding(3) var<storage, read> tin: array<f32>; // temperature, C
 @group(0) @binding(4) var<storage, read_write> mac: array<vec4f>; // u (lattice), nu_t (lattice)
-@group(0) @binding(5) var<storage, read> flags: array<u32>; // past 3 bit: 0 FLUID, 1 SOLID, 2 PORT; 8 = qo'shni xonaga ochilgan PORT; >> 8 = yuza indeksi
-@group(0) @binding(6) var<storage, read> surf: array<Surf>; // th = T_s (C), G (lattice), Q (K/qadam/yuz; PORT da shamol bosimi, zichlik qo'shimchasi), zeta (port); uw = devor yoki puflash tezligi (lattice), w = yuz orqali o'tish (lattice / qadam; + so'radi, - puflaydi)
-// wa = dt_devor / C (3 qatlam, m2 K / W; 0 = sig'imsiz), sirtga nur (W/m2); wb = K12, K23, K3 (W/(m2 K)), T_tashqi (C)
+@group(0) @binding(5) var<storage, read> flags: array<u32>; // lowest 3 bits: 0 FLUID, 1 SOLID, 2 PORT; 8 = a PORT open to a neighboring room; >> 8 = face index
+@group(0) @binding(6) var<storage, read> surf: array<Surf>; // th = T_s (C), G (lattice), Q (K/step/face; for PORT wind pressure, an addition to density), zeta (port); uw = wall or blowing velocity (lattice), w = transfer through the face (lattice / step; + draws, - blows)
+// wa = dt_wall / C (3 layers, m2 K / W; 0 = no capacity), light on the surface (W/m2); wb = K12, K23, K3 (W/(m2 K)), T_out (C)
 @compute @workgroup_size(8, 8, 4)
 fn main(@builtin(global_invocation_id) g: vec3u) {
   if (any(g >= p.dims.xyz)) { return; }
@@ -112,7 +112,7 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
 
 export const TEMP_WGSL = `${HEAD}
 const AX = array<vec3i, 3>(vec3i(1, 0, 0), vec3i(0, 1, 0), vec3i(0, 0, 1));
-@group(0) @binding(1) var<storage, read> tsrc: array<f32>; // harorat, C
+@group(0) @binding(1) var<storage, read> tsrc: array<f32>; // temperature, C
 @group(0) @binding(2) var<storage, read_write> tdst: array<f32>;
 @group(0) @binding(3) var<storage, read> mac: array<vec4f>;
 @group(0) @binding(4) var<storage, read> flags: array<u32>;
@@ -171,9 +171,9 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   tdst[i] = ti + acc + p.a.w * div;
 }`;
 
-// Kesim: sp = o'q (0 x, 1 y, 2 z), indeks, eni, balandligi. x: (u, v) = (z, y); y: (x, z); z: (x, y)
+// Section: sp = axis (0 x, 1 y, 2 z), index, width, height. x: (u, v) = (z, y); y: (x, z); z: (x, y)
 export const SLICE_WGSL = `${HEAD}
-struct Cell { a: vec4f, u: vec4f } // a = T (C), PM2.5, PM10 (mkg/m3), tur; u = tezlik (lattice)
+struct Cell { a: vec4f, u: vec4f } // a = T (C), PM2.5, PM10 (ug/m3), type; u = velocity (lattice)
 @group(0) @binding(1) var<storage, read> tsrc: array<f32>;
 @group(0) @binding(2) var<storage, read> mac: array<vec4f>;
 @group(0) @binding(3) var<storage, read> flags: array<u32>;
@@ -190,12 +190,12 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   cells[g.x + sp.z * g.y] = Cell(vec4f(tsrc[i], c.x, c.x + c.y, f32(flags[i] & 7u)), vec4f(select(mac[i].xyz, vec3f(0.0), (flags[i] & 7u) == 1u), 0.0));
 }`;
 
-// Statistika: qator (x bo'ylab) -> 64 qism -> 1 yozuv; yozuv = soni, sum T, min T, max T, sum E_k, max u^2, yomon, tashqi portdan kirish (sum u_lat)
+// Statistics: row (along x) -> 64 parts -> 1 record; record = count, sum T, min T, max T, sum E_k, max u^2, bad, inflow from the outer port (sum u_lat)
 export const STATS_WGSL = `${HEAD}
-// c = sum F, sum C, nafas zonasi sum F, nafas zonasi kataklari; d = cho'kkan, tozalangan, portdan sof kirgan, manba + infiltratsiya (mkg/m3 * katak)
-// e = isitgich yuzlarining old, yon, tepasi: berilishi kerak bo'lgan va himoya (zeta) ushlab qolgan issiqlik; keyingi ikkitasi hamma yuzlar bo'yicha (K / qadam)
+// c = sum F, sum C, breathing zone sum F, breathing zone cells; d = settled, cleaned, net in through the port, source + infiltration (ug/m3 * cell)
+// e = front, side and top faces of heaters: heat to be given and heat held back by the guard (zeta); the next two are for all faces (K / step)
 struct S { a: vec4f, b: vec4f, c: vec4f, d: vec4f, e: vec4f }
-struct Total { s: S, probes: array<f32, 16> } // probes = termostat nuqtalaridagi T, C
+struct Total { s: S, probes: array<f32, 16> } // probes = T at the thermostat points, C
 const AX = array<vec3i, 3>(vec3i(1, 0, 0), vec3i(0, 1, 0), vec3i(0, 0, 1));
 @group(0) @binding(1) var<storage, read> tsrc: array<f32>;
 @group(0) @binding(2) var<storage, read> mac: array<vec4f>;
@@ -224,7 +224,7 @@ fn rowPass(@builtin(global_invocation_id) g: vec3u) {
   let base = p.dims.x * (g.x + p.dims.y * g.y);
   for (var x = 0u; x < p.dims.x; x++) {
     let i = base + x;
-    s.d += dustAcc[i]; // odam bosib turgan katakdagi chang ham yig'indida qoladi
+    s.d += dustAcc[i]; // dust in a cell covered by a person stays in the sum too
     if ((flags[i] & 7u) != 0u) { continue; }
     let t = tsrc[i];
     let u2 = dot(mac[i].xyz, mac[i].xyz);

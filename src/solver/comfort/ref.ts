@@ -39,7 +39,7 @@ export function comfortRef(flags: Uint32Array, cs: Float32Array, lv: ComfortLeve
     }
     if (fluid(f) && cs[4 * f + 3] > 0) {
       floors++;
-      const surface = cs[4 * at(x, Math.max(lv.floor, 1) - 1, z) + 2]; // pol sirti harorati
+      const surface = cs[4 * at(x, Math.max(lv.floor, 1) - 1, z) + 2]; // temperature of the floor surface
       if (surface < cfg.floorMinC) cold++;
       floorMin = Math.min(floorMin, surface);
     }

@@ -17,11 +17,11 @@ import { ventText } from '../solver/fans/notes';
 import type { Sim } from '../solver/sim/controller';
 import { curtainCovers } from '../geometry/objects';
 import { ceilingOf, shapeToPoints } from '../geometry/shape';
-import { spanText, t } from '../i18n';
+import { dec, spanText, t } from '../i18n';
 import { AUX, CELL, type VoxelGrid, type VoxelMeta } from '../voxel/voxelizer';
 import type { IsoBand, IsoTone, VolumeRequest, VolumeResult } from './volumeWorker';
 
-const mg = (v: number): string => (v >= editor.deposit.wholeFromMgM2 ? String(Math.round(v)) : v.toPrecision(2));
+const mg = (v: number): string => (v >= editor.deposit.wholeFromMgM2 ? String(Math.round(v)) : dec(Number(v.toPrecision(2))));
 const AXIS = { x: 0, y: 1, z: 2 } as const, LAYERS: Layer[] = ['temperature', 'velocity', 'dust'], CLEANED = ['sofa', 'armchair', 'bed', 'table', 'bench', 'nightstand', 'dresser', 'kitchen'], STRIDE = 8;
 export interface Fields { setNote(key: 'sun' | 'warm', text: string | null): void; setGrid(grid: VoxelGrid): void; refresh(): void; tick(): void; sync(state: UiState): void; pick(ray: Ray): { cell: number; distance: number; deposit?: number } | null }
 
@@ -50,9 +50,9 @@ export function createFields(view: View, store: Store, sim: () => Sim | null, me
   let job: { id: number; grid: VoxelMeta; dims: [number, number, number]; factor: number; toMs: number; layer: Layer | null } | null = null;
   const push = (layer: Layer, range: [number, number]) => store.setScaleRange(layer, range[0], range[1]);
   const count = () => editor.particles.count[state().settings.quality];
-  const notes: { iso: string | null; deposit: string | null; hot: string | null; clean: string | null; gap: string | null; heat: string | null; vent: string | null; sun: string | null; wind: string | null; warm: string | null } = { iso: null, deposit: null, hot: null, clean: null, gap: null, heat: null, vent: null, sun: null, wind: null, warm: null };
+  const notes: { iso: string | null; deposit: string | null; hot: string | null; clean: string | null; gap: (() => string) | null; heat: string | null; vent: string | null; sun: string | null; wind: string | null; warm: string | null } = { iso: null, deposit: null, hot: null, clean: null, gap: null, heat: null, vent: null, sun: null, wind: null, warm: null };
   const showNotes = () => {
-    const rows = [notes.warm, notes.heat, notes.sun, notes.wind, notes.vent, notes.iso, notes.deposit, notes.hot, notes.clean, notes.gap].flatMap((row) => (row === null ? [] : row.split('\n')));
+    const rows = [notes.warm, notes.heat, notes.sun, notes.wind, notes.vent, notes.iso, notes.deposit, notes.hot, notes.clean, notes.gap?.() ?? null].flatMap((row) => (row === null ? [] : row.split('\n')));
     view.note(rows.length ? rows.map((row) => `<div class="view-note-row">${row}</div>`).join('') : null);
   };
   const tempNote = (bands: IsoBand[]) => {
@@ -60,13 +60,13 @@ export function createFields(view: View, store: Store, sim: () => Sim | null, me
       const main = bands.find((b) => b.tone === tone), soft = bands.find((b) => b.tone === SLOTS[2 * k + 1]);
       if (!main || !soft) return [];
       const bar = `<span class="view-note-bar" style="background:linear-gradient(to right, ${tones.color[soft.tone as 'warm']}, ${tones.color[tone]})"></span>`;
-      return [bar + t(`iso.note.${tone}`, { a: main.level.toFixed(1), b: soft.level.toFixed(1), share: Math.round(tones.share * 100), min: main.real[0].toFixed(1), max: main.real[1].toFixed(1) })];
+      return [bar + t(`iso.note.${tone}`, { a: dec(main.level, 1), b: dec(soft.level, 1), share: Math.round(tones.share * 100), min: dec(main.real[0], 1), max: dec(main.real[1], 1) })];
     });
     return rows.length ? rows.join('\n') : t('iso.note.pick');
   };
   const isoNote = (r: { level: number; share: number; real: [number, number] }, auto: boolean) => {
     const digits = r.real[1] - r.real[0] < editor.volume.isoDust.fineSpan ? 2 : 1;
-    const p = { level: r.level.toFixed(digits), share: Math.round(r.share * 100), min: r.real[0].toFixed(digits), max: r.real[1].toFixed(digits) };
+    const p = { level: dec(r.level, digits), share: Math.round(r.share * 100), min: dec(r.real[0], digits), max: dec(r.real[1], digits) };
     return t(r.share <= 0 ? 'iso.note.none' : auto ? 'iso.note.auto' : 'iso.note.manual', p);
   };
 
@@ -260,7 +260,7 @@ export function createFields(view: View, store: Store, sim: () => Sim | null, me
     setGrid(grid) {
       voxels = grid;
       const tight = grid.meta.gaps.filter((g) => g.cells < editor.gap.minCells).sort((a, b) => a.m - b.m), narrow = tight[0], count = tight.length;
-      notes.gap = narrow ? t('gap.note', { count, cm: Math.round(narrow.m * 100), cells: narrow.cells }) + (state().settings.quality === 'high' || state().settings.quality === 'ultra' ? '' : t('gap.hint')) : null;
+      notes.gap = narrow ? () => t('gap.note', { count, cm: Math.round(narrow.m * 100), cells: narrow.cells }) + (state().settings.quality === 'high' || state().settings.quality === 'ultra' ? '' : t('gap.hint')) : null;
       showNotes();
       spots = null;
       void refreshDeposit();

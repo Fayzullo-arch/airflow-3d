@@ -3,14 +3,14 @@ import { H_RAD, WALL_MARK } from '../core/reference';
 import { HEAD } from '../lbm/shaders';
 import type { SolverExtra } from '../lbm/solver';
 
-// Devor qadami (CPU etalon: core/reference.ts cpuWallStep). rows = (harorat x yuz, yuz) har (y, z) qatorida; mrt = o'rtacha sirt harorati (C)
+// Wall step (CPU reference: core/reference.ts cpuWallStep). rows = (temperature x faces, faces) in each (y, z) row; mrt = mean surface temperature (C)
 const WALL_WGSL = `${HEAD}
 const H_RAD = ${H_RAD.toPrecision(9)};
 const MARK = ${WALL_MARK.toFixed(1)};
 const AX = array<vec3i, 3>(vec3i(1, 0, 0), vec3i(0, 1, 0), vec3i(0, 0, 1));
-@group(0) @binding(1) var<storage, read_write> t: array<f32>; // joriy harorat, C
+@group(0) @binding(1) var<storage, read_write> t: array<f32>; // current temperature, C
 @group(0) @binding(2) var<storage, read_write> tOther: array<f32>;
-@group(0) @binding(3) var<storage, read_write> mac: array<vec4f>; // qattiq katakda T2, T3 (C), 0, belgi
+@group(0) @binding(3) var<storage, read_write> mac: array<vec4f>; // in a solid cell T2, T3 (C), 0, mark
 @group(0) @binding(4) var<storage, read> flags: array<u32>;
 @group(0) @binding(5) var<storage, read> surf: array<Surf>;
 @group(0) @binding(6) var<storage, read_write> rows: array<vec2f>;

@@ -2,6 +2,7 @@ import editor from '../../config/editor.json';
 import { LIMITS, TIME_SCALE_S, type DisplaySpec, type Layer, type Notice, type Opening, type Project, type ScaleSpec, type Selection, type SimStats, type UiActions, type UiBridge, type UiState, type Vec2 } from '../contracts';
 import { validateProject } from '../geometry/objects';
 import { fitCeiling, polygonArea, roundM, roundShape } from '../geometry/shape';
+import { t } from '../i18n';
 import { templateProject } from '../templates/build';
 import * as edits from './edits';
 import { isAbort, parseProject, serialize, type FileIo } from './io';
@@ -24,7 +25,7 @@ export interface Store {
   setProbe(probe: UiState['probe']): void;
   setScaleRange(layer: Layer, min: number, max: number): void;
   placeOpening(kind: PlaceKind, wall: number, along: number): void;
-  renewed(): boolean; // yangi yoki ochilgan loyiha (bir marta true)
+  renewed(): boolean; // new or opened project (true once)
   autosave(): boolean;
   restore(): boolean;
 }
@@ -90,7 +91,7 @@ export function createStore(deps: StoreDeps = {}): Store {
     if (past.length > LIMITS.undoSteps) past.shift();
     future.length = 0;
   };
-  const roomNow = (): Selection => (state.selection.type === 'room' ? state.selection : { type: 'room' }); // o'zi yuklanganda pastki panel ochilib ketmasin
+  const roomNow = (): Selection => (state.selection.type === 'room' ? state.selection : { type: 'room' }); // the bottom panel should not open by itself on load
   const replace = (project: Project, part: Partial<UiState> = {}) => {
     dirty = true;
     set({ ...derive(project), selection: keepSelection(project, part.selection ?? state.selection), ...('notice' in part ? { notice: part.notice } : {}) });
@@ -111,7 +112,7 @@ export function createStore(deps: StoreDeps = {}): Store {
   };
   const addPerson = (catalogId?: string) => {
     apply(edits.addObject(state.project, 'person', catalogId));
-    if (state.project.objects.some((o) => o.kind === 'person') && !state.display.air) set({ display: { ...state.display, air: true } }); // odam qo'yilsa zararli havo qatlami ko'rinadi
+    if (state.project.objects.some((o) => o.kind === 'person') && !state.display.air) set({ display: { ...state.display, air: true } }); // adding a person shows the unhealthy air layer
   };
   const travel = (from: string[], to: string[]) => {
     const snapshot = from.pop();
@@ -144,7 +145,7 @@ export function createStore(deps: StoreDeps = {}): Store {
     undo: () => travel(past, future),
     redo: () => travel(future, past),
     save: () => {
-      void deps.files?.save('xona.airflow', serialize(state.project)).then(
+      void deps.files?.save(t('file.project'), serialize(state.project)).then(
         () => notify({ code: 'saveOk', level: 'info' }),
         (error) => { if (!isAbort(error)) notify({ code: 'loadFailed', level: 'error' }); },
       );

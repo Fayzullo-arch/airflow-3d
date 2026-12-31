@@ -1,11 +1,11 @@
 import { LIMITS, type SceneObject, type Vec3 } from '../../contracts';
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { seasonOf } from '../../tree/crown';
 import { InspectorFrame, POSITION_RANGE, RotField } from '../controls/fields';
 import { NumberField } from '../controls/NumberField';
 import { useActions, useUiState } from '../hooks';
 
-const num = (value: number, digits = 1) => value.toFixed(digits).replace('.', ',');
+const num = (value: number, digits = 1) => dec(value, digits);
 const ROWS = [['feels', 'feelsC', 'shadeFeelsC'], ['air', 'airC', 'shadeAirC'], ['ground', 'groundC', 'shadeGroundC']] as const;
 
 export function TreeInspector({ object }: { object: SceneObject }) {

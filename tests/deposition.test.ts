@@ -13,7 +13,7 @@ function room(outC: number) {
   p.env = { ...p.env, month: 1, latitudeDeg: 85, outdoorTempC: outC, indoorStartC: START };
   p.objects = [{ id: 'o1', kind: 'sofa', pos: [1.6, 0, 1.6], rotY: 0, size: [0.8, 0.8, 0.8] }];
   const setup = buildRoom(voxelize(p, DX), p).setup, dust = setup.dust;
-  if (!dust) throw new Error('chang sozlamasi yo‘q');
+  if (!dust) throw new Error('no dust setup');
   const state = createState(setup);
   cpuDustStep(setup, state);
   const [nx, ny] = setup.dims, steps = [1, -1, nx, -nx, nx * ny, -nx * ny];
@@ -23,21 +23,21 @@ function room(outC: number) {
       const solid = steps.filter((step) => (setup.flags[i + step] & 7) === KIND.SOLID);
       if (solid.length === 1 && Math.abs(solid[0]) !== nx && pick(setup.flags[i + solid[0]] >>> 8)) return { cell: i, o: (setup.flags[i + solid[0]] >>> 8) * DSURF_STRIDE };
     }
-    throw new Error('yakka yuzli katak topilmadi');
+    throw new Error('no cell with a single face');
   };
-  const walls = dust.dsurf.length / DSURF_STRIDE - 4; // oxirgi 4 yuza: devorlar
+  const walls = dust.dsurf.length / DSURF_STRIDE - 4; // the last 4 faces: walls
   return { setup, dust, state, lone, isWall: (surface: number) => surface >= walls };
 }
 
-describe('sirtga cho‘kish: termoforez va elektrostatika', () => {
-  it('Talbot koeffitsienti va elektr harakatchanligi (1 va 6 mkm)', () => {
+describe('settling on surfaces: thermophoresis and electrostatics', () => {
+  it('Talbot coefficient and electrical mobility (1 and 6 um)', () => {
     expect(THERMO[0]).toBeCloseTo(0.2917, 3);
     expect(THERMO[1]).toBeCloseTo(0.1813, 3);
     expect(mobility(0) / 2.588e-9).toBeCloseTo(1, 2);
     expect(mobility(1) / 9.31e-10).toBeCloseTo(1, 2);
   });
 
-  it('sovuq devor changni tortadi (~1e-5 m/s), iliq devor itaradi', () => {
+  it('a cold wall attracts dust (~1e-5 m/s), a warm one repels it', () => {
     const cold = room(-5), { dust, setup } = cold, wall = cold.lone(cold.isWall), p = dust.params, calm = physics.dust.wall.min;
     const ts = setup.walls?.start[wall.o / DSURF_STRIDE] ?? START, flux = dust.dsurf[wall.o + 10] * physics.walls.hc.side * (START - ts);
     expect(dust.dsurf[wall.o + 10] / (setup.params.toG ?? 0)).toBeCloseTo(1, 5);
@@ -54,7 +54,7 @@ describe('sirtga cho‘kish: termoforez va elektrostatika', () => {
     expect(warm.state.acc[4 * hot.cell]).toBe(0);
   });
 
-  it('mato: mayda chang zaryad bilan tortiladi (ikki qutbli: yarmi tortiladi, yarmi itariladi), yirigiga ta’sir yo‘q', () => {
+  it('fabric: fine dust is attracted by charge (bipolar: half attracted, half repelled), coarse dust is not affected', () => {
     const { dust, state, lone } = room(START), p = dust.params, ks = physics.dust.ks.textile;
     const side = lone((surface) => dust.dsurf[surface * DSURF_STRIDE] === ks), v0 = ks * p.vt * physics.dust.wall.min, drift = [dust.dsurf[side.o + 8], dust.dsurf[side.o + 9]];
     expect(drift[0] / ((mobility(0) * physics.dust.electro.fieldVm.textile * p.every) / (dust.dsurf[DSURF_STRIDE + 7] * physics.dust.wall.u0))).toBeCloseTo(1, 4);

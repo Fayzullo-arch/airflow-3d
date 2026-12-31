@@ -16,15 +16,15 @@ const ceilingCells = (p: Project, dx: number) => {
   return { g, n };
 };
 
-describe('shift shakllari', () => {
-  it('kontrakt 6-versiya; shiftsiz eski loyiha tekis hisoblanadi', () => {
+describe('ceiling shapes', () => {
+  it('contract version 6+; an old project without a ceiling is treated as flat', () => {
     expect(CONTRACT_VERSION).toBe(29);
     const flat = ceilingOf(room(undefined).room);
     expect([flat.base, flat.peak, flat.heightAt(1, 1)]).toEqual([2.4, 2.4, 2.4]);
     expect(voxelize(room(undefined), 0.16).meta.cells).toBe(6000);
   });
 
-  it('hovuzli shift: ichki qism ko‘tariladi, hajm oshadi', () => {
+  it('tray ceiling: the inner part rises, the volume grows', () => {
     const p = room({ kind: 'tray', rise: 0.32, inset: 0.64 });
     const c = ceilingOf(p.room);
     expect(c.heightAt(1.6, 1.6)).toBeCloseTo(2.72, 6);
@@ -36,7 +36,7 @@ describe('shift shakllari', () => {
     expect(n).toBe(400);
   });
 
-  it('gumbaz va konus: markaz eng baland, chetida asosiy balandlik', () => {
+  it('dome and cone: highest in the center, base height at the edge', () => {
     for (const kind of ['dome', 'cone'] as const) {
       const c = ceilingOf(room({ kind, rise: 0.8 }).room);
       expect(c.heightAt(1.6, 1.6)).toBeCloseTo(3.2, 6);
@@ -48,17 +48,17 @@ describe('shift shakllari', () => {
     expect(voxelize(room({ kind: 'dome', rise: 0.8 }), 0.16).meta.cells).toBeGreaterThan(6000);
   });
 
-  it('L xonada gumbaz xona ichiga sig‘adi', () => {
+  it('a dome fits inside an L-shaped room', () => {
     const base = newProject();
     const p: Project = { ...base, room: { ...base.room, shape: { kind: 'L', w: 4, d: 5, cutW: 2, cutD: 2.5 }, height: 2.7, ceiling: { kind: 'dome', rise: 1 } } };
     const e = ceilingOf(p.room).ellipse;
-    if (!e) throw new Error('ellips yo‘q');
+    if (!e) throw new Error('no ellipse');
     const pts = shapeToPoints(p.room.shape);
     expect(e.a * e.b).toBeGreaterThan(1);
     expect(pts.length).toBe(6);
   });
 
-  it('eni va uzunligi: markazda turadi, sig‘masa kichrayadi', () => {
+  it('width and length: it stays in the center and shrinks if it does not fit', () => {
     const tray = ceilingOf(room({ kind: 'tray', rise: 0.3, inset: 0.6, w: 1.6, d: 1 }).room);
     expect(polygonArea(tray.inset ?? [])).toBeCloseTo(1.6, 6);
     expect(tray.heightAt(1.6, 1.6)).toBeCloseTo(2.7, 6);
@@ -72,7 +72,7 @@ describe('shift shakllari', () => {
     expect(fitCeiling(room({ kind: 'dome', rise: 0.8, w: 1.234, d: 20 }).room).ceiling).toEqual({ kind: 'dome', rise: 0.8, w: 1.23, d: 10 });
   });
 
-  it('balandlik chegarasi va noto‘g‘ri hovuz', () => {
+  it('height limit and an invalid tray', () => {
     const tall = fitCeiling({ ...room({ kind: 'dome', rise: 2 }, 3.5).room });
     expect(tall.ceiling).toEqual({ kind: 'dome', rise: 0.5 });
     expect(ceilingError(room({ kind: 'tray', rise: 0.3, inset: 1.7 }).room)).toBe('shapeInvalid');
@@ -83,8 +83,8 @@ describe('shift shakllari', () => {
   });
 });
 
-describe('ochilishni bosib joylash', () => {
-  it('bosilgan nuqta markaz bo‘ladi, boshqa devorga ham qo‘yiladi', () => {
+describe('placing an opening by clicking', () => {
+  it('the clicked point becomes its center, also on another wall', () => {
     const p = newProject();
     const edit = placeOpening(p, 'window', 2, 2.5);
     if ('error' in edit) throw new Error(edit.error.code);
@@ -97,7 +97,7 @@ describe('ochilishni bosib joylash', () => {
     expect('error' in clash && clash.error.code).toBe('openingOverlap');
   });
 
-  it('do‘kon: 3D bor bo‘lsa avval devor so‘raladi, yo‘q bo‘lsa darhol qo‘yiladi', () => {
+  it('store: with a 3D view the wall is asked first, without one it is placed at once', () => {
     const asked: string[] = [];
     const withView = createStore({ onPlace: (kind) => { asked.push(kind); return true; } });
     withView.bridge.actions.addOpening('door');

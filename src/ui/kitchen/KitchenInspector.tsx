@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LIMITS, type CornerSide, type KitchenBlock, type KitchenModule, type KitchenSpec, type KitchenStyle, type SceneObject } from '../../contracts';
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { CheckField, InspectorFrame, SelectField } from '../controls/fields';
 import { NumberField } from '../controls/NumberField';
 import { useActions, useUiState } from '../hooks';
@@ -20,7 +20,7 @@ export function KitchenInspector({ object, spec }: { object: SceneObject; spec: 
   const cm = (v: number) => Math.round(v * 100), last = list.length <= 1;
   return (
     <InspectorFrame title={t('object.kitchen')} onRemove={() => remove({ type: 'object', id: object.id })}>
-      <SelectField label={t('opening.wall')} value={spec.wall} options={walls.map((w, i) => ({ value: i, label: t('opening.wallOption', { n: i + 1, len: w.lengthM.toFixed(2).replace('.', ',') }) }))} onChange={(wall) => set({ wall, modules: [] })} />
+      <SelectField label={t('opening.wall')} value={spec.wall} options={walls.map((w, i) => ({ value: i, label: t('opening.wallOption', { n: i + 1, len: dec(w.lengthM, 2) }) }))} onChange={(wall) => set({ wall, modules: [] })} />
       <div className="field-pair">
         <SelectField label={t('object.shape')} value={object.corner ?? 'straight'} options={SHAPES.map((value) => ({ value, label: t(`shape.${value}`) }))} onChange={(shape) => updateObject(object.id, { corner: shape === 'straight' ? undefined : shape })} />
         <SelectField label={t('kitchen.style')} value={spec.style} options={STYLES.map((value) => ({ value, label: t(`kitchen.style.${value}`) }))} onChange={(style) => set({ style })} />

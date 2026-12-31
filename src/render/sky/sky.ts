@@ -17,7 +17,7 @@ export interface Ambience { update(project: Project, grid: VoxelGrid | null): st
 const mix = (a: string, b: string, k: number) => new Color(a).lerp(new Color(b), k);
 const css = (c: Color, alpha = 1) => `rgba(${c.clone().convertLinearToSRGB().toArray().map((v) => Math.round(v * 255)).join(', ')}, ${alpha})`;
 
-// Tun, shom va bulutli osmon; quyosh gardishi va kunduzgi fasl fonini outdoor/ground.ts qo'shadi
+// Night, dusk and cloudy sky; the sun disk and the daytime season background are added by outdoor/ground.ts
 function paintSky(c: CanvasRenderingContext2D, sun: Sun, cloud: number, weather: Weather): { day: number; warm: number } {
   const h = sun.elevationDeg, day = ramp(cfg.duskDeg[0], cfg.duskDeg[1], h), warm = Math.max(0, 1 - Math.abs(h - cfg.goldenDeg) / cfg.goldenSpanDeg), grey = (cloud / 100) * cfg.cloudGrey * day;
   const zenith = mix(cfg.night.zenith, cfg.day.zenith, day).lerp(new Color(cfg.cloud), grey);
@@ -77,7 +77,7 @@ export function createAmbience(view: { overlay: Group; invalidate(): void; sun: 
   let skyKey = '';
 
   return {
-    setShadows(on) { patch.visible = !on; }, // soya xaritasi yoqilganda dog'ni haqiqiy nur chizadi
+    setShadows(on) { patch.visible = !on; }, // with the shadow map on, the real light draws the patch
     update(project, grid) {
       const env = fullEnv(project.env), sun = sunOf(env), weather = weatherOf(env), key = JSON.stringify([env.hour, env.month, env.latitudeDeg, env.northDeg, env.cloud, weather.cover, weather.haze]);
       if (key !== skyKey) {

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import editor from '../../../config/editor.json';
 import { LIMITS, type Environment } from '../../contracts';
+import { toNumber } from '../../i18n';
 
 const cfg = editor.envDock;
 export type EnvValues = Required<Environment>;
@@ -26,8 +27,8 @@ export function dustPatch(pm25: number, env: Pick<Environment, 'pm25' | 'pm10'>)
 
 export interface Typed { value: number; clamped: boolean }
 export function parseAmount(text: string, range: readonly [number, number], step: number): Typed | null {
-  const raw = text.replace(/\s/g, '').replace(',', '.').replace('−', '-'), parsed = Number(raw);
-  if (raw === '' || !Number.isFinite(parsed)) return null;
+  const parsed = toNumber(text);
+  if (text.trim() === '' || !Number.isFinite(parsed)) return null;
   const inside = clampTo(parsed, range);
   return { value: Number(clampTo(Math.round(inside / step) * step, range).toFixed(6)), clamped: inside !== parsed };
 }

@@ -7,9 +7,9 @@ import { AUX, CELL, type VoxelGrid } from '../voxel/voxelizer';
 import { bandOf, leaksOf, type Leak } from './cracks';
 
 const K = physics.room.fans.faceK, DIRS: [number, number, number][] = [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]];
-export interface LeakFlow { leaks: Leak[]; faces: number[]; m3s: number[] } // m3s musbat = xonaga kirish
+export interface LeakFlow { leaks: Leak[]; faces: number[]; m3s: number[] } // positive m3s = into the room
 
-// Qaysi devor / deraza katagi qaysi tirqishga tegishli: deraza — ramka chetidagi shisha kataklari, devor — yoriq chizig'i ostidagi kataklar
+// Which wall / window cell belongs to which gap: window - glass cells at the edge of the frame, wall - cells under the crack line
 export function leakCells(grid: VoxelGrid, project: Project): Map<number, number> {
   const { nx, ny, nz, dx, origin } = grid.meta, { types, aux } = grid, { leaks, cracks } = leaksOf(project), walls = wallsOf(shapeToPoints(project.room.shape)), out = new Map<number, number>();
   if (!leaks.length) return out;
@@ -52,7 +52,7 @@ export function measureLeaks(grid: VoxelGrid, project: Project, flags: Uint32Arr
   return { leaks, faces, m3s: leaks.map(() => 0) };
 }
 
-// Devor / deraza qatlamlari (wall) ustiga tirqish oqimi qo'shiladi: u = n Q_lat / N (yuz bo'yicha o'rtacha tezlik)
+// Gap flow added on top of the wall / window layers: u = n Q_lat / N (mean velocity over the face)
 export function leakSurfaces(leak: LeakFlow, dt: number, dx: number, tOut: number, wall: (l: Leak) => Surface['wall']): Surface[] {
   return leak.leaks.map((l, k) => {
     const pace = leak.faces[k] ? (leak.m3s[k] * dt) / (dx * dx * dx * leak.faces[k]) : 0, own = { t: tOut, wall: wall(l) };

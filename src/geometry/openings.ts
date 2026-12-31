@@ -4,7 +4,7 @@ import { LIMITS, type NoticeCode, type Opening, type Project, type Vec2, type Wi
 import { clamp, roundM, snapM, type Wall } from './shape';
 
 const EPS = 1e-6;
-export interface Sash { from: number; to: number; opens: boolean; hingeEnd: boolean } // from / to: devor bo'ylab, m
+export interface Sash { from: number; to: number; opens: boolean; hingeEnd: boolean } // from / to: along the wall, m
 
 export function sashesOf(o: Opening): Sash[] {
   const count = o.kind === 'window' ? Math.max(1, Math.ceil(o.width / editor.render.sashMaxM - EPS)) : 1, w = o.width / count;
@@ -20,7 +20,7 @@ export function openAt(o: Opening, s: number): boolean {
   });
 }
 
-// Deraza qalinligi o'zgarsa profil ham shunga mos tanlanadi (kameralar aniq berilgan bo'lsa tegilmaydi)
+// When the window depth changes, the profile follows it (left alone if the chambers are given explicitly)
 export function withProfile(o: Opening, patch: Partial<Opening>): Partial<Opening> {
   if (o.kind !== 'window' || patch.depthM === undefined || patch.chambers !== undefined) return patch;
   const made = windowFor(clamp(patch.depthM, LIMITS.frameDepthM));

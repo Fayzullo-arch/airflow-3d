@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import editor from '../../../config/editor.json';
-import { spanText, t } from '../../i18n';
+import { dec, spanText, t } from '../../i18n';
 import { useActions, useUiState } from '../hooks';
 
 export function ProbeTooltip() {
@@ -43,9 +43,9 @@ export function ProbeTooltip() {
       <span className="probe-lead" aria-hidden="true" />
       <div ref={card} className="probe-card">
         <dl>
-          <dt>{t('legend.temperature')}</dt><dd>{probe.tempC.toFixed(1)} {t('unit.c')}</dd>
-          <dt>{t('legend.velocity')}</dt><dd>{probe.speed.toFixed(2)} {t('unit.ms')}</dd>
-          <dt>{t('legend.dust')}</dt><dd>{probe.pm25.toFixed(1)} {t('unit.ugm3')}</dd>
+          <dt>{t('legend.temperature')}</dt><dd>{dec(probe.tempC, 1)} {t('unit.c')}</dd>
+          <dt>{t('legend.velocity')}</dt><dd>{dec(probe.speed, 2)} {t('unit.ms')}</dd>
+          <dt>{t('legend.dust')}</dt><dd>{dec(probe.pm25, 1)} {t('unit.ugm3')}</dd>
           {probe.depositMgM2 !== undefined ? (
             <><dt>{t('probe.deposit', { when: spanText(at.current.clockS) })}</dt><dd>{probe.depositMgM2.toPrecision(2)} {t('unit.mgm2')}</dd></>
           ) : null}

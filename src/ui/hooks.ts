@@ -5,7 +5,7 @@ export const BridgeContext = createContext<UiBridge | null>(null);
 
 function useBridge(): UiBridge {
   const bridge = useContext(BridgeContext);
-  if (!bridge) throw new Error('UiBridge yo‘q');
+  if (!bridge) throw new Error('UiBridge is missing');
   return bridge;
 }
 

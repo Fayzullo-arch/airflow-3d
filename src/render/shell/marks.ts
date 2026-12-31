@@ -16,7 +16,7 @@ function run(a: Vec2, b: Vec2, z: number, dashed: boolean): BufferGeometry[] {
   return Array.from({ length: n }, (_, k) => bar(at(k * (on + cfg.gapM)), at(k * (on + cfg.gapM) + on), z));
 }
 
-// Ramka va ichki belgi (deraza: xoch, eshik: ochilish burchagi); devor koordinatasida, ko'rinmaydigan tomonda shtrix
+// Frame and inner mark (window: cross, door: opening angle); in wall coordinates, hatched on the hidden side
 export function openingMark(o: Opening, z: number, dashed: boolean): Mesh {
   const x0 = o.offset, x1 = o.offset + o.width, y0 = o.sill, y1 = o.sill + o.height, lines: [Vec2, Vec2][] = [[[x0, y0], [x1, y0]], [[x1, y0], [x1, y1]], [[x1, y1], [x0, y1]], [[x0, y1], [x0, y0]]];
   if (dashed && o.kind === 'window') lines.push([[x0, y0], [x1, y1]], [[x0, y1], [x1, y0]]);
@@ -26,7 +26,7 @@ export function openingMark(o: Opening, z: number, dashed: boolean): Mesh {
   return mesh;
 }
 
-// Devor yoriqlari: ichki yuzaga yopishgan, uchlari ingichka qora chiziqlar
+// Wall cracks: thin black lines with narrow ends on the inner face
 export function crackMesh(cracks: WallCrack[]): Mesh | null {
   if (!cracks.length) return null;
   const pos: number[] = [], z = -cfg.crackLiftM;

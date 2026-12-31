@@ -8,14 +8,14 @@ import { AHEAD_WGSL, BREATH_WGSL, CARRY_WGSL, EMIT_WGSL, FILL_WGSL, FOG_WGSL, LO
 const cfg = physics.airq, every = physics.dust.every, STRIDE = 32, SUP = 4096 * 8, PEOPLE = LIMITS.people, STAGE = 80 + PEOPLE * 16;
 export interface AirGrid { dims: [number, number, number]; dx: number; origin: Vec3; sources: { cells: number[]; co2Lh: number }[]; heads: number[][] }
 export interface AirMeans { co2: number; age: number; cells: number }
-export interface AirRead { before: AirMeans; after: AirMeans; band: number; over: number[]; max: number[]; people: { co2: number; age: number; pm25: number; cells: number }[] } // over: CO2, yosh, chang, 2-daraja kataklari; max: CO2 ortig'i, yosh, PM2.5, daraja
+export interface AirRead { before: AirMeans; after: AirMeans; band: number; over: number[]; max: number[]; people: { co2: number; age: number; pm25: number; cells: number }[] } // over: cells with CO2, age, dust, level 2; max: CO2 excess, age, PM2.5, level
 export interface Supply { surface: number; co2: number; age: number }
 export interface AirVolume { dims: [number, number, number]; factor: number; data: Float32Array }
 export interface Air {
   setGrid(grid: AirGrid): void;
-  enable(on: boolean, ageS: number): 'kept' | 'made' | 'memory'; // made: maydon yangi ochildi, memory: xotira yetmaydi
+  enable(on: boolean, ageS: number): 'kept' | 'made' | 'memory'; // made: the field was just created, memory: not enough memory
   reset(): void;
-  setSupply(list: Supply[]): void; // qo'shni xona havosi kiradigan yuzalar
+  setSupply(list: Supply[]): void; // faces where air from a neighboring room enters
   stats(ahead: Ahead | null): Promise<AirRead | null>;
   volume(maxCells: number): Promise<AirVolume | null>;
   check(ahead: Ahead): Promise<{ co2: number; age: number; ahead: number; mean: AirMeans; cpu: AirMeans } | null>;
@@ -54,7 +54,7 @@ export function createAir(device: GPUDevice): Air {
     new Float32Array(data, 32, 16).set([setup.dt * every, ((setup.params.tau0 - 0.5) / 3) * (every / cfg.scT), every / cfg.scT, every, ...LEVEL1, cfg.maxPpm, ...LEVEL2, 0, q?.extraS ?? 0, q?.kCo2 ?? 0, q?.kAge ?? 0, q?.gain ?? 0]);
     device.queue.writeBuffer(l.k, 0, data);
   };
-  // lists: 0 manba, 1 so'rish yuzlari, 2 qurilmalar, 3 nafas kataklari, 4 odamlar
+  // lists: 0 sources, 1 suction faces, 2 devices, 3 breathing cells, 4 people
   const writeLists = (l: Live) => {
     const g = l.grid, { flags, dust } = l.solver.latest, loop = loopFaces(l.solver.setup.dims, flags, dust?.loops ?? []);
     l.list = (g?.sources ?? []).flatMap((s) => s.cells.map((c): [number, number] => [c, emitPpm(s.co2Lh, s.cells.length, (g as AirGrid).dx ** 3, l.solver.setup.dt * every)]));
@@ -121,7 +121,7 @@ export function createAir(device: GPUDevice): Air {
       bytes: own.k.size + own.tot.size + own.rows.size + own.sup.size,
       encode(encoder, steps) { if (own.f && steps % every === 0) step(encoder, own, own.f); },
       fill(encoder, list, groups) { if (own.f) run(encoder, [['fill', bind('fill', { 0: list, 1: own.f[own.cur] }), groups]]); },
-      changed() { writeSupply(own, supply.map((s) => ({ ...s, co2: 0, age: 0 }))); supply = []; writeLists(own); }, // yuza raqamlari siljigan bo'lishi mumkin
+      changed() { writeSupply(own, supply.map((s) => ({ ...s, co2: 0, age: 0 }))); supply = []; writeLists(own); }, // face numbers may have shifted
       destroy() {
         release(own);
         [own.k, own.tot, own.rows, own.sup, ...own.lists].forEach((b) => b.destroy());
@@ -205,7 +205,7 @@ export function createAir(device: GPUDevice): Air {
         volBusy = false;
       }
     },
-    // GPU qadami CPU etaloni bilan: hisob pauzada bo'lsin; bitta ko'chirish qadami va bitta tezlashtirish
+    // GPU step against the CPU reference: the calculation must be paused; one transport step and one acceleration
     async check(q) {
       if (!live?.f || cellsOf(live.solver.setup) > 1e6) return null;
       const l = live, f = live.f, { flags, dust } = l.solver.latest;

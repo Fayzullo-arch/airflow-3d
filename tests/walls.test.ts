@@ -8,7 +8,7 @@ import { voxelize } from '../src/voxel/voxelizer';
 
 const { walls: cfg, materials: mat } = physics, H = cfg.hc.side + H_RAD, STEP = cfg.stepS;
 
-// Bir o'lchamli devor: sirt 0 C li havo bilan h = H orqali sovitiladi, boshida 20 C; berilgan issiqlik (J/m2)
+// One-dimensional wall: the surface is cooled by 0 C air with h = H, 20 C at the start; heat given off (J/m2)
 function cooled(c: number[], k: number[], dt: number, seconds: number): number {
   const t = c.map(() => 20);
   let taken = 0;
@@ -20,8 +20,8 @@ function cooled(c: number[], k: number[], dt: number, seconds: number): number {
   return taken;
 }
 
-describe('devor va jihozlarning issiqlik sig‘imi', () => {
-  it('uch qatlamli devor aniq (2 mm) yechimga 10 daqiqa va 1 soatda 6 % ichida mos', () => {
+describe('heat capacity of walls and furniture', () => {
+  it('a three-layer wall agrees with the exact (2 mm) solution within 6 % after 10 minutes and 1 hour', () => {
     for (const [name, depth] of [['brick', 0.3], ['concrete', 0.2], ['drywall', 0.1], ['wood', 0.05]] as const) {
       const lambda = mat.lambda[name], rhoC = cfg.rhoC[name], { c, k } = slabOf({ depth, rhoC, r: depth / lambda, back: 0 }, STEP, 0);
       const n = Math.round(depth / 0.002), h = depth / n, dt = Math.min(STEP, (0.3 * rhoC * h * h) / lambda);
@@ -30,7 +30,7 @@ describe('devor va jihozlarning issiqlik sig‘imi', () => {
     }
   });
 
-  it('barqaror holatda oqim U qiymatga teng (ISO 6946: 1 / Rsi = h_c + h_r)', () => {
+  it('in the steady state the flux equals the U value (ISO 6946: 1 / Rsi = h_c + h_r)', () => {
     const { room } = newProject(), wall = slabOf({ depth: room.wallThickness, rhoC: cfg.rhoC[room.wallMaterial], r: room.wallThickness / mat.lambda[room.wallMaterial], back: mat.rse }, STEP, -5);
     expect(1 / H).toBeCloseTo(mat.rsi, 2);
     const u = 1 / (1 / H + wall.k.reduce((sum, k) => sum + 1 / k, 0));
@@ -38,7 +38,7 @@ describe('devor va jihozlarning issiqlik sig‘imi', () => {
     expect(Math.abs(u / wallU(room) - 1)).toBeLessThan(0.02);
   });
 
-  it('energiya saqlanadi: isitgich quvvati = havo, devor va tashqi oqim (CPU)', () => {
+  it('energy is conserved: heater power = air, walls and outward flow (CPU)', () => {
     const p = newProject(), dx = 0.16;
     p.room = { ...p.room, shape: { kind: 'rect', w: 2.4, d: 2.4 }, height: 2.4, wallMaterial: 'brick', wallThickness: 0.3 };
     p.env = { ...p.env, outdoorTempC: 0, indoorStartC: 20, windSpeed: 0, cloud: 100, infiltrationAch: 0 };

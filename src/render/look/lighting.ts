@@ -4,21 +4,21 @@ import { Color, DirectionalLight, HemisphereLight, Matrix4, PCFSoftShadowMap, PM
 import editor from '../../../config/editor.json';
 import type { Vec3 } from '../../contracts';
 
-export interface Box { minX: number; maxX: number; minZ: number; maxZ: number; top: number; low?: number } // low = yer sathi
+export interface Box { minX: number; maxX: number; minZ: number; maxZ: number; top: number; low?: number } // low = ground level
 export interface Lighting { sun: DirectionalLight; fit(room: Box, tree: Box | null): void; setShadows(on: boolean): void; touch(): void }
-export const CASTER_LAYER = 1; // ko'rinmas devor va shift nusxalari: faqat quyosh soyasi va pol aksida chiziladi
+export const CASTER_LAYER = 1; // invisible copies of walls and ceiling: drawn only in the sun shadow and the floor reflection
 const cfg = editor.look, beamCfg = cfg.beam;
 let daylight: ((dir: number[] | null, level: number, warm: number, direct: number) => void) | null = null, relight: ((map: Texture) => void) | null = null;
-// dir: quyoshga yo'nalish (null = quyosh yo'q), level 0..1 kunduzgi yorug'lik, warm 0..1 botish / chiqish tusi, direct 0..1 to'g'ri nurning kuchi
+// dir: direction to the sun (null = no sun), level 0..1 daylight, warm 0..1 sunset / sunrise tint, direct 0..1 strength of direct light
 export const setDaylight = (dir: number[] | null, level: number, warm: number, direct: number): void => daylight?.(dir, level, warm, direct);
 export const setSkyLight = (map: Texture): void => relight?.(map);
-export const skyEnv = pmremTexture(new Texture()); // tashqi osmon yorug'ligi (IBL): daraxt va oynalar uchun
+export const skyEnv = pmremTexture(new Texture()); // outdoor sky light (IBL): for the tree and the glass
 
 export function createLighting(renderer: WebGPURenderer, scene: Scene): Lighting {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
   const hemi = new HemisphereLight(new Color(cfg.hemi.sky), new Color(cfg.hemi.ground), cfg.hemi.intensity);
-  // key: xona ichidagi yumshoq umumiy chiroq (devordan o'tadi, faqat jihozlar soyasi); sun: haqiqiy quyosh, devor, shift va daraxt to'sadi
+  // key: soft general light inside the room (passes through walls, only furniture casts shadows); sun: the real sun, blocked by walls, ceiling and the tree
   const key = new DirectionalLight(new Color(cfg.sun.color), cfg.sun.intensity), sun = new DirectionalLight(new Color(cfg.sun.color), 0), fill = new DirectionalLight(new Color(cfg.fill.color), cfg.fill.intensity);
   fill.position.fromArray(cfg.fill.dir);
   for (const [light, px, normalBias] of [[key, cfg.sun.shadowPx, cfg.sun.normalBias], [sun, beamCfg.shadowPx, beamCfg.normalBias]] as const) {
@@ -50,7 +50,7 @@ export function createLighting(renderer: WebGPURenderer, scene: Scene): Lighting
     key.target.position.copy(center);
     key.position.copy(center).addScaledVector(studio, reach);
     Object.assign(small, { left: -half, bottom: -half, right: half, top: half, near: 0.1, far: reach * 2 });
-    // Quyosh kamerasi: uy va daraxt burchaklari hamda ularning yerdagi soyasi sig'adigan eng kichik to'rtburchak
+    // Sun camera: the smallest rectangle that holds the corners of the house and tree and their shadow on the ground
     basis.lookAt(dir, new Vector3(), Math.abs(dir.y) > 0.999 ? new Vector3(1, 0, 0) : new Vector3(0, 1, 0));
     inverse.copy(basis).invert();
     const low = new Vector3(1e9, 1e9, 1e9), high = new Vector3(-1e9, -1e9, -1e9), fall = Math.max(0.02, dir.y);

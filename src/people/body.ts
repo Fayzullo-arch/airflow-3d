@@ -9,8 +9,8 @@ export const isPerson = (o: { kind: string }): boolean => o.kind === 'person';
 export const poseOf = (o: Pick<SceneObject, 'pose'>): PersonPose => o.pose ?? 'stand';
 export const poseSize = (pose: PersonPose): Vec3 => [...cfg.sizes[pose]] as Vec3;
 
-export interface Body { torso: Part; rest: Part[]; mouth: Vec3; front: Vec3; lift: number } // mouth: og'iz o'rni, front: nafas chiqadigan yo'nalish (odam ramkasida, yuzi +z ga)
-// Yotganda bosh -z tomonda; erkin uxlagan odam tagida kurpacha bor
+export interface Body { torso: Part; rest: Part[]; mouth: Vec3; front: Vec3; lift: number } // mouth: position of the mouth, front: direction of the breath (in the person's frame, face at +z)
+// When lying, the head is at -z; a person sleeping on their own has a mat underneath
 export function bodyOf(o: Pick<SceneObject, 'pose' | 'attachTo'>): Body {
   const pose = poseOf(o), t = cfg.torsoM;
   if (pose === 'sit') return {

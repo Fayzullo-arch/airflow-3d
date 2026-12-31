@@ -8,7 +8,7 @@ import { rod } from './chairs';
 
 const COLOR = { oak: '#c79c69', walnut: '#7b5434', metal: 0x1d1e21, body: '#e4ddd0', front: '#efe9de', knob: 0xb08d4a, glass: 0xdde6ec, books: [0x8c2f39, 0x2f5d8c, 0xe8e2d4], bottles: [0xd9b7a0, 0x8fb0a6, 0xcfa24a] };
 
-// Burchaklari yumaloq taxta; yuqori yuzi y + t da
+// Board with rounded corners; its top face is at y + t
 function slab(w: number, d: number, t: number, r: number, y: number, material: Material): Mesh {
   const x = w / 2, z = d / 2, s = new Shape(), b = 0.006;
   s.moveTo(-x + r, -z).lineTo(x - r, -z).quadraticCurveTo(x, -z, x, -z + r).lineTo(x, z - r).quadraticCurveTo(x, z, x - r, z).lineTo(-x + r, z).quadraticCurveTo(-x, z, -x, z - r).lineTo(-x, -z + r).quadraticCurveTo(-x, -z, -x + r, -z);

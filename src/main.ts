@@ -19,14 +19,14 @@ import { initGpu, watchDeviceLost } from './solver/gpu';
 import { LbmSolver } from './solver/lbm/solver';
 import { memoryMB, watchCard } from './solver/meter';
 import { createSim, type Sim } from './solver/sim/controller';
-import { t } from './i18n';
+import { onLang, t } from './i18n';
 import { mountUi } from './ui';
 import { createVoxelClient } from './voxel/client';
 import { createZones, type Zones } from './comfort/zones';
 import { createAirZones, type AirZones } from './air/airZones';
 
 const root = document.getElementById('root');
-if (!root) throw new Error('#root topilmadi');
+if (!root) throw new Error('#root not found');
 
 let fields: Fields | null = null;
 let view: View | null = null;
@@ -41,9 +41,9 @@ const store = createStore({
 });
 
 async function exportReport(fmt: 'csv' | 'png'): Promise<void> {
-  if (fmt === 'csv') return saveBlob('airflow-hisobot.csv', new Blob([reportCsv(store.bridge.getState())], { type: 'text/csv;charset=utf-8' }));
+  if (fmt === 'csv') return saveBlob(t('file.report'), new Blob([reportCsv(store.bridge.getState())], { type: 'text/csv;charset=utf-8' }));
   const blob = await view?.capture();
-  if (blob) saveBlob('airflow-skrinshot.png', blob);
+  if (blob) saveBlob(t('file.image'), blob);
 }
 const { bridge } = store;
 const { viewport } = mountUi(root, bridge);
@@ -99,7 +99,7 @@ async function startEditor(): Promise<void> {
     fieldPick: (ray) => fields?.pick(ray) ?? null,
     probe: (screen, cell, deposit) => {
       const { type } = bridge.getState().selection;
-      if (screen && (type === 'none' || type === 'env')) bridge.actions.select({ type: 'room' }); // xona ichi bosildi: pastda xona paneli
+      if (screen && (type === 'none' || type === 'env')) bridge.actions.select({ type: 'room' }); // clicked inside the room: the room panel opens at the bottom
       if (!screen || !sim) return store.setProbe(null);
       void sim.probe(cell).then((v) => store.setProbe(v && { screen, ...v, ...(deposit === undefined ? {} : { depositMgM2: deposit }) }));
     },
@@ -139,11 +139,12 @@ async function startEditor(): Promise<void> {
     editorView.setVoxels(quality === 'high' || quality === 'ultra' ? null : grid);
     document.documentElement.dataset.voxelMs = ms.toFixed(1);
   });
-  let project: Project | null = null, quality: Quality | null = null, selection = bridge.getState().selection, eco: boolean | null = null;
+  let project: Project | null = null, quality: Quality | null = null, selection = bridge.getState().selection, eco: boolean | null = null, renamed = false;
   const sync = () => {
     const state = bridge.getState();
-    if (state.project !== project || state.selection !== selection) { editorView.update(state.project, state.selection); dims.sync(state.project, state.selection); poses.sync(state.project, state.selection); }
-    if (state.project !== project) fieldsNow.setNote('sun', ambience.update(state.project, lastGrid));
+    if (state.project !== project || state.selection !== selection) editorView.update(state.project, state.selection);
+    if (state.project !== project || state.selection !== selection || renamed) { dims.sync(state.project, state.selection); poses.sync(state.project, state.selection); }
+    if (state.project !== project || renamed) fieldsNow.setNote('sun', ambience.update(state.project, lastGrid));
     const was = warm.active(), target = warm.quality(state);
     if (was && target !== quality && state.notice?.code === 'converged') bridge.actions.clearNotice();
     const pace: SimSpeed = warm.active() && state.settings.quality === 'ultra' ? 'max' : state.settings.timeScale === 'sec' ? '1x' : state.settings.timeScale === 'hour' ? '10x' : 'max';
@@ -169,8 +170,10 @@ async function startEditor(): Promise<void> {
     ({ project, selection } = state);
     quality = target;
     ({ eco } = state.settings);
+    renamed = false;
   };
   bridge.subscribe(sync);
+  onLang(() => { renamed = true; sync(); fieldsNow.refresh(); editorView.invalidate(); });
   sync();
   setInterval(store.autosave, editor.autosaveMs);
   window.addEventListener('pagehide', store.autosave);

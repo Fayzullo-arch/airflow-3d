@@ -9,7 +9,7 @@ import { cornerBoxes, heaterParts } from '../placement/parts';
 import { alongWall, openAt, wallPoint } from '../geometry/openings';
 import { boundsOf, ceilingOf, pointInPolygon, shapeToPoints, wallsOf, type Wall } from '../geometry/shape';
 
-export const CELL = { FLUID: 0, SOLID: 1, HEATER: 2, WALL: 3, GLASS: 4, PORT: 5, PURIFIER: 6, DOOR: 7, VENT: 8, GAP: 9 } as const; // VENT: ventilyatsiya teshigi (aux = buyum indeksi + 1), GAP: eshik tagi qatori (aux = ochilish indeksi + 1)
+export const CELL = { FLUID: 0, SOLID: 1, HEATER: 2, WALL: 3, GLASS: 4, PORT: 5, PURIFIER: 6, DOOR: 7, VENT: 8, GAP: 9 } as const; // VENT: vent opening (aux = object index + 1), GAP: row under the door (aux = opening index + 1)
 export const AUX = { INDEX: 0x0fff, CARPET: 0x1000, FLOOR_HEAT: 0x2000, FLOOR: 0x4000, CEILING: 0x8000 } as const;
 export interface VoxelMeta { nx: number; ny: number; nz: number; dx: number; origin: Vec3; cells: number; counts: number[]; gaps: { m: number; cells: number }[] }
 export interface VoxelGrid { types: Uint8Array; aux: Uint16Array; meta: VoxelMeta }
@@ -109,7 +109,7 @@ export function voxelize(source: Project, dx: number): VoxelGrid {
     for (const box of split?.heat.map((part) => partBox(h, part)) ?? [boxOf(h)]) fill(box, (cell) => { types[cell] = CELL.HEATER; aux[cell] = index + 1; }, false, h.pos[1] > 0);
   });
 
-  // Zina tuynugi: shiftdagi (ustki qavat) yoki poldagi (pastki qavat) port kataklari
+  // Stair hole: port cells in the ceiling (upper storey) or in the floor (lower storey)
   holesOf(project).forEach((box) => {
     const [i0, i1] = range(box.min[0], box.max[0], 0, nx), [k0, k1] = range(box.min[2], box.max[2], 2, nz), up = isAbove(project);
     for (let k = k0; k < k1; k++) for (let i = i0; i < i1; i++) {

@@ -9,7 +9,7 @@ import { lutOf } from '../colormaps';
 
 export interface VolumeLike { dims: [number, number, number]; factor: number; data: Float32Array; toMs: number }
 export interface IsoLayer { mesh: Mesh; update(positions: Float32Array, normals: Float32Array, vertices: number, color: Color, opacity?: number): void; clear(): void; dispose(): void }
-// face: 0..5 = -x, +x, -y, +y, -z, +z (suyuq katakdan qattiq qo'shniga yo'nalish); x, y, z = sirt nuqtasi
+// face: 0..5 = -x, +x, -y, +y, -z, +z (direction from the fluid cell to its solid neighbor); x, y, z = point on the surface
 export interface DepositSpot { cell: number; face: number; x: number; y: number; z: number; n?: Vec3; s?: number }
 export type SurfaceProbe = (from: Vec3, dir: Vec3, far: number) => { distance: number; normal: Vec3 } | null;
 export interface DepositLayer {
@@ -21,7 +21,7 @@ export interface DepositLayer {
 const dep = editor.deposit, hot = dep.hot;
 export const FACE_DIRS: [number, number, number][] = [[-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1]];
 
-// Tuman: nur tumanga kirgan yuzada bitta och qatlam (chiqqan, ya'ni mebel va devorga tegib turgan orqa yuza juda och), chetiga borib quyuqlashadi: xona ham, chegara ham ko'rinadi
+// Fog: one light layer where the ray enters it (the exit side, i.e. the back face touching furniture and walls, is very light), denser towards its edge: both the room and the outline stay visible
 export function createIsoLayer(order = 0): IsoLayer {
   let geometry = new BufferGeometry(), capacity = 0;
   const material = new MeshLambertNodeMaterial({ transparent: true, opacity: editor.volume.isoOpacity, side: DoubleSide, depthWrite: false }), rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(editor.volume.rim.power);

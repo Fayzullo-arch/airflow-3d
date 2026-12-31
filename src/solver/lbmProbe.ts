@@ -106,7 +106,7 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
     rho += v;
     m += v * vec3f(C[q]);
   }
-  dst[g.x + p.dims.x * g.y] = length(m / rho) / p.prm.y; // tezlik / lidU, o'lchamsiz
+  dst[g.x + p.dims.x * g.y] = length(m / rho) / p.prm.y; // velocity / lidU, dimensionless
 }`;
 
 export class LbmProbe {

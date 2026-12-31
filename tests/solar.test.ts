@@ -10,8 +10,8 @@ import { CELL, voxelize } from '../src/voxel/voxelizer';
 const base = newProject().env;
 const at = (patch: Partial<Environment>) => sunOf({ ...base, latitudeDeg: 41, northDeg: 0, cloud: 0, ...patch });
 
-describe('quyosh', () => {
-  it('o‘rni: Toshkent kengligida qishda past, yozda baland, tushda janubda, tunda ufq ostida', () => {
+describe('sun', () => {
+  it('position: at the latitude of Tashkent low in winter, high in summer, south at noon, below the horizon at night', () => {
     const winter = at({ month: 1, hour: 12 }), summer = at({ month: 6, hour: 12 });
     expect(winter.elevationDeg).toBeGreaterThan(26);
     expect(winter.elevationDeg).toBeLessThan(30);
@@ -30,7 +30,7 @@ describe('quyosh', () => {
     expect(at({ month: 1, hour: 12, northDeg: 90 }).dir[0]).toBeGreaterThan(0.8);
   });
 
-  it('derazadan tushgan nur: quvvat = DNI cos A g, polga tushadi, issiqlik sirtlarga beriladi; shimol derazada yo‘q', () => {
+  it('light through a window: power = DNI cos A g, falls on the floor, the heat goes to the surfaces; none through a north window', () => {
     const dx = 0.16, make = (wall: number, patch: Partial<Environment> = {}): Project => {
       const p = newProject();
       return {

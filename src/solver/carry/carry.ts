@@ -6,7 +6,7 @@ import { CX, CY, CZ, Q, WT } from '../lbmProbe';
 
 const REACH = physics.walls.carryReach;
 
-// Holatni eski to'rdan yangisiga ko'chirish: havo uch chiziqli, cho'kkan chang va devor qatlamlari eng yaqin katakdan (GPU: lbm/dust.ts carryWgsl)
+// Carrying the state from the old grid to the new one: air trilinear, settled dust and wall layers from the nearest cell (GPU: lbm/dust.ts carryWgsl)
 export interface FieldState { t: Float32Array; macro: Float32Array; dust: Float32Array; acc: Float32Array }
 export interface GridRef { dims: [number, number, number]; dx: number; origin: Vec3; flags: Uint32Array; dt: number }
 
@@ -66,7 +66,7 @@ export function carryState(from: GridRef, s: FieldState, to: GridRef): FieldStat
 
 const statsOf = async (solver: LbmSolver, alive: () => boolean): Promise<CoreStats | null> => {
   for (let k = 0; k < physics.run.adapterRetry.tries; k++) {
-    if (!alive()) return null; // ish bekor qilingan: solver o'chirilgan bo'lishi mumkin
+    if (!alive()) return null; // the job was cancelled: the solver may have been disposed
     const stats = await solver.readStats();
     if (stats) return stats;
     await new Promise((resolve) => setTimeout(resolve, physics.run.idleSleepMs));

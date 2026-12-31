@@ -1,5 +1,5 @@
 import type { Quality, TimeScale } from '../../contracts';
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { HelpTip } from '../controls/HelpTip';
 import { useActions, useUiState } from '../hooks';
 
@@ -33,7 +33,7 @@ export function SimControls() {
         <label htmlFor="time-scale">{t('sim.timeScale')}</label>
         <TimeSlider id="time-scale" />
         <HelpTip text={t('help.sim.timeScale')} />
-        <span className="readout" aria-live="off">{t(scale === 'sec' ? 'sim.realtime' : 'sim.forecast', { x: factor.toFixed(factor < 10 ? 1 : 0) })}</span>
+        <span className="readout" aria-live="off">{t(scale === 'sec' ? 'sim.realtime' : 'sim.forecast', { x: dec(factor, factor < 10 ? 1 : 0) })}</span>
       </div>
       <div className="group">
         <label htmlFor="quality">{t('status.quality')}</label>

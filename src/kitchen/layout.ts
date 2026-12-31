@@ -9,7 +9,7 @@ const cfg = editor.kitchen, EPS = 1e-6;
 export type Kitchen = SceneObject & { kitchen: KitchenSpec };
 export const isKitchen = (o: SceneObject): o is Kitchen => o.kind === 'kitchen' && o.kitchen !== undefined;
 
-// Blok o'z ramkasida: x eniga, old yuzi +z; at = markazi (x, z) kuhnya ramkasida; yaw: burilgan qatorda 90 yoki 270
+// In the unit's own frame: x along its width, front at +z; at = its center (x, z) in the kitchen frame; yaw: 90 or 270 in the turned row
 export interface Block { kind: KitchenModule['kind'] | 'corner'; w: number; at: [number, number]; yaw: Rot; run: 'modules' | 'turn'; index: number; upper: boolean }
 
 export const sum = (list: KitchenModule[]): number => list.reduce((s, m) => s + m.w, 0);
@@ -52,7 +52,7 @@ export function kitchenSolids(o: Kitchen, project: Project): Solids {
     const { y, h, d, coneM, flueM } = cfg.hood, coneTop = Math.min(y + h + coneM, project.room.height);
     out.hob = box([b.w, cfg.hobH, deep - 0.1], [0, counter, -0.05]);
     out.hood.push(box([b.w, h, d], [0, y, -deep / 2 + d / 2]));
-    if (coneTop - y - h > EPS) out.body.push(box([b.w, coneTop - y - h, d], [0, y + h, -deep / 2 + d / 2])); // so'rish qatlami tepadan ham ochiq qolmasin
+    if (coneTop - y - h > EPS) out.body.push(box([b.w, coneTop - y - h, d], [0, y + h, -deep / 2 + d / 2])); // keeps the exhaust layer closed from above
     if (project.room.height - coneTop > EPS) out.body.push(box([flueM, project.room.height - coneTop, flueM], [0, coneTop, -deep / 2 + flueM / 2]));
   }
   return out;
@@ -64,7 +64,7 @@ const heaterOf = (id: string, box: Box, powerW: number, on: boolean): Heater => 
   size: [box.max[0] - box.min[0], box.max[1] - box.min[1], box.max[2] - box.min[2]],
 });
 
-// Hisob uchun: plita, muzlatgich va odam tanasi oddiy isitgich sifatida ro'yxat oxiriga qo'shiladi (haqiqiy isitgichlar indeksi o'zgarmaydi)
+// For the calculation: the hob, fridge and human body are added to the end of the list as ordinary heaters (the indices of real heaters do not change)
 const cache = new WeakMap<Project, Project>();
 export function withKitchen(project: Project): Project {
   if (!project.objects.some((o) => isKitchen(o) || isPerson(o))) return project;
@@ -81,4 +81,4 @@ export function withKitchen(project: Project): Project {
 }
 
 export const hasHood = (o: SceneObject): o is Kitchen => isKitchen(o) && [...o.kitchen.modules, ...(o.corner ? o.kitchen.turn : [])].some((m) => m.kind === 'hob');
-export const hoodOf = (o: SceneObject): number => (hasHood(o) && o.kitchen.hood.on ? o.kitchen.hood.flowM3h : 0); // 0 = o'chiq: faqat tabiiy tortish
+export const hoodOf = (o: SceneObject): number => (hasHood(o) && o.kitchen.hood.on ? o.kitchen.hood.flowM3h : 0); // 0 = off: only natural draft

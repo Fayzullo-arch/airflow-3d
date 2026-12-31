@@ -1,12 +1,12 @@
 import physics from '../../../config/physics.json';
 import type { ComfortStats } from '../../contracts';
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { HelpTip } from '../controls/HelpTip';
 import { useActions, useUiState } from '../hooks';
 import { revealSection } from '../registry';
 
 const lim = physics.comfort;
-const one = (v: number) => v.toFixed(1);
+const one = (v: number) => dec(v, 1);
 
 function Row({ kind, share, detail, help }: { kind: 'draft' | 'strat' | 'floor'; share: number | null; detail: string; help: string }) {
   const bad = share !== null && share > 0;

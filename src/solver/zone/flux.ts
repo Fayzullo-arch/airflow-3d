@@ -4,11 +4,11 @@ import { LINK } from './ports';
 import { LbmSolver, type SolverExtra } from '../lbm/solver';
 import { HEAD } from '../lbm/shaders';
 
-export const SLOTS = 4, OUTSIDE = 3, FIELDS = 8; // ulanishlar 0..2 (ports.ts ZONE), 3 = tashqariga ochiq portlar
+export const SLOTS = 4, OUTSIDE = 3, FIELDS = 8; // links 0..2 (ports.ts ZONE), 3 = ports open to the outside
 const every = physics.dust.every, GROUP = 64;
-export interface SlotFlux { faces: number; inn: number; out: number; t: number; fine: number; coarse: number } // yig'ilgan qadamlar o'rtachasi, sum u_lat; t, fine, coarse = chiqqan havoniki (sarf bilan tortilgan)
+export interface SlotFlux { faces: number; inn: number; out: number; t: number; fine: number; coarse: number } // mean over the collected steps, sum u_lat; t, fine, coarse = of the air that left (weighted by flow)
 
-// Yuzlar: suyuq katak, o'q, ishora, ulanish; tartib ulanish bo'yicha
+// Faces: fluid cell, axis, sign, link; ordered by link
 export function linkFaces({ dims: [nx, ny] }: Pick<SimSetup, 'dims'>, flags: Uint32Array, base: number): { faces: Uint32Array; spans: number[] } {
   const steps = [1, nx, nx * ny], per: number[][] = Array.from({ length: SLOTS }, () => []);
   for (let i = 0; i < flags.length; i++) {
@@ -22,8 +22,8 @@ export function linkFaces({ dims: [nx, ny] }: Pick<SimSetup, 'dims'>, flags: Uin
   return { faces: Uint32Array.from(per.flat()), spans };
 }
 
-const FACES = `@group(0) @binding(1) var<storage, read> faces: array<vec4u>; // katak, o'q, ishora (1 = +), ulanish
-struct Sum { a: vec4f, b: vec4f } // a = sum kirish, sum chiqish, sum chiqish x T, sum chiqish x F; b.x = sum chiqish x C`;
+const FACES = `@group(0) @binding(1) var<storage, read> faces: array<vec4u>; // cell, axis, sign (1 = +), link
+struct Sum { a: vec4f, b: vec4f } // a = sum in, sum out, sum out x T, sum out x F; b.x = sum out x C`;
 const ADD_WGSL = `${HEAD}
 ${FACES}
 @group(0) @binding(2) var<storage, read> mac: array<vec4f>;
@@ -35,7 +35,7 @@ ${FACES}
 fn main(@builtin(global_invocation_id) g: vec3u) {
   if (g.x >= arrayLength(&faces) || p.dims.w == 0u) { return; }
   let f = faces[g.x];
-  // Portdan chiqqan sarf uzluksizlikdan: katakning qolgan besh yuzidan kirgani (yuz tezligi = ikki katak o'rtachasi). Katak markazidagi tezlikning o'zi 10 % gacha xato beradi
+  // Flow leaving the port follows from continuity: what enters through the other five faces of the cell (face velocity = mean of two cells). The velocity at the cell center alone gives errors up to 10 %
   let me = mac[f.x];
   let step = vec3u(1u, p.dims.x, p.dims.x * p.dims.y);
   var un = 0.0;

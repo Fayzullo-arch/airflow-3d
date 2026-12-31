@@ -35,6 +35,6 @@ export async function createSliceView(canvas: HTMLCanvasElement, device: GPUDevi
   await renderer.renderAsync(scene, camera);
 
   const target = backend.get(attribute).buffer ?? null;
-  const reason = !sharedDevice ? 'renderer boshqa GPUDevice yaratdi' : !target ? 'three storage buferi topilmadi' : '';
+  const reason = !sharedDevice ? 'the renderer created another GPUDevice' : !target ? 'three storage buffer not found' : '';
   return { sharedDevice, target, reason, render, dispose: () => renderer.dispose() };
 }

@@ -1,6 +1,6 @@
 import editor from '../../../config/editor.json';
 import { LIMITS, type CornerSide, type Heater, type SceneObject, type TvInch } from '../../contracts';
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { StairInspector } from '../annex/AnnexInspector';
 import { CheckField, InspectorFrame, POSITION_RANGE, RotField, SelectField, Vec3Field } from '../controls/fields';
 import { NumberField } from '../controls/NumberField';
@@ -38,7 +38,7 @@ export function HeaterInspector({ id }: { id: string }) {
       {!plain && heater.thermostatC !== undefined ? (
         <NumberField label={t(cool ? 'heater.acSetC' : 'heater.thermostatC')} help={t(cool ? 'help.heater.acSetC' : 'help.heater.thermostat')} value={heater.thermostatC} range={LIMITS.thermostatC} step={0.5} unit={t('unit.c')} onChange={(thermostatC) => set({ thermostatC })} />
       ) : null}
-      {base ? <p className="readout">{t('heater.baseNote', { length: lengthM.toFixed(1).replace('.', ',') })}</p> : null}
+      {base ? <p className="readout">{t('heater.baseNote', { length: dec(lengthM, 1) })}</p> : null}
       {heater.kind === 'floor' ? <button type="button" onClick={() => set({ size: [max, heater.size[1], max] })}>{t('heater.fillRoom')}</button> : null}
       {base ? null : <Vec3Field prefix="pos" value={heater.pos} range={POSITION_RANGE} onChange={(pos) => set({ pos })} />}
       {base ? null : heater.kind === 'radiator' || cool || fixture ? <p className="readout">{t(cool ? 'heater.acNote' : fixture ? `heater.${heater.kind}Note` : 'heater.snapNote')}</p> : <RotField value={heater.rotY} onChange={(rotY) => set({ rotY })} />}

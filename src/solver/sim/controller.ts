@@ -27,15 +27,15 @@ export interface SimHost {
 export interface FieldSlice extends SliceData { toMs: number }
 export interface FieldVolume extends VolumeData { toMs: number }
 export interface Sim {
-  setGrid(grid: VoxelGrid, project: Project, renewed?: boolean): void; // renewed: yangi yoki ochilgan loyiha, eski holat ko'chirilmaydi
+  setGrid(grid: VoxelGrid, project: Project, renewed?: boolean): void; // renewed: new or opened project, the old state is not carried over
   command(cmd: 'run' | 'pause' | 'reset'): void;
   setHidden(hidden: boolean): void;
   slice(axis: 0 | 1 | 2, t: number): Promise<FieldSlice | null>;
   volume(maxCells: number): Promise<FieldVolume | null>;
   deposit(cells: Uint32Array): Promise<Float32Array | null>;
   probe(cell: number): Promise<{ tempC: number; speed: number; pm25: number } | null>;
-  doors(): { surface: number; id: string }[]; // qo'shni xona havosi kiradigan yuzalar
-  held(): HeatHeld | null; // isitgich himoyasi ushlab qolgan issiqlik ulushi
+  doors(): { surface: number; id: string }[]; // faces where air from a neighboring room enters
+  held(): HeatHeld | null; // share of heat held back by the heater guard
   poison(): void; dispose(): void;
 }
 
@@ -187,7 +187,7 @@ export function createSim(host: SimHost): Sim {
 
   const adoptGrid = (grid: VoxelGrid, project: Project, renewed = false) => {
     const prevMeta = meta, people = solver && setup && placed && !renewed && meta?.dx === grid.meta.dx && onlyPeople(placed, project);
-    waiting = people && carrying ? () => adoptGrid(grid, project) : null; // holat ko'chirilayotgan bo'lsa odam keyin qo'yiladi
+    waiting = people && carrying ? () => adoptGrid(grid, project) : null; // if the state is being carried over, the person is placed afterwards
     if (waiting) return;
     placed = project; dxM = grid.meta.dx; carryJob++;
     let next = buildRoom(grid, project, Infinity, zonesOf(project, model?.zones));
@@ -215,7 +215,7 @@ export function createSim(host: SimHost): Sim {
     stop('idle');
     if (!from) {
       carrying = false;
-      if (next.zones.length) next = buildRoom(grid, project); // hisob boshidan: qo'shni xona ham boshlang'ich holatda
+      if (next.zones.length) next = buildRoom(grid, project); // from the start: the neighboring room is in its initial state too
       adopt();
       build();
       if (wasRunning) start();

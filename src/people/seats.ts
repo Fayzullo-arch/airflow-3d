@@ -9,7 +9,7 @@ const cfg = editor.person, P = editor.parts;
 export interface Seat { host: string; index: number; pose: 'sit' | 'sleep'; pos: Vec3; rotY: Rot }
 interface Spot { pose: 'sit' | 'sleep'; x: number; z: number; y: number; yaw: Rot }
 
-// Mebel ramkasidagi joylar: orqasi -z, o'tirgan odamning yuzi yaw ga qaraydi, yotganda boshi -z (yaw 0)
+// Places in the furniture's frame: its back at -z, a sitting person faces yaw, a lying one has the head at -z (yaw 0)
 function spotsOf(o: SceneObject): Spot[] {
   const [w, h, d] = o.size, [, , long] = poseSize('sleep'), [, , deep] = poseSize('sit');
   const line = (from: number, to: number) => { const n = Math.max(1, Math.floor((to - from) / cfg.pitchM + 1e-6)), step = (to - from) / n; return Array.from({ length: n }, (_, k) => from + step * (k + 0.5)); };
@@ -49,7 +49,7 @@ function openSeats(project: Project, id: string, pose: PersonPose): Seat[] {
 }
 const nearest = (list: Seat[], x: number, z: number): Seat | null => list.reduce<Seat | null>((best, s) => (!best || Math.hypot(s.pos[0] - x, s.pos[2] - z) < Math.hypot(best.pos[0] - x, best.pos[2] - z) ? s : best), null);
 
-// Mebel surilsa yoki o'chirilsa: odam bilan birga yuradi; joyi qolmasa erkin bo'ladi (polda, bo'sh joyda)
+// If the furniture is moved or deleted: the person moves with it; if the place is gone they become free (on the floor, in a free place)
 export function followSeats(project: Project, points: Vec2[]): Project {
   if (!project.objects.some((o) => isPerson(o) && o.attachTo)) return project;
   let next = project;
@@ -75,7 +75,7 @@ export function newPerson(project: Project, points: Vec2[], id: string, pose: Pe
   return seat ? seated(draft, seat) : settle(project, points, draft);
 }
 
-// Sudralganda bo'sh joyga yaqinlashsa o'zi o'tiradi / yotadi, uzoqlashsa turadi; holati o'zgarsa eng yaqin joy qidiriladi
+// When dragged close to a free place they sit / lie down by themselves, away from it they stand up; when the posture changes the nearest place is looked for
 export function movePerson(project: Project, points: Vec2[], o: SceneObject, patch: Partial<SceneObject>): SceneObject {
   const pose = patch.pose ?? poseOf(o), changed = pose !== poseOf(o), rest = { ...project, objects: project.objects.filter((q) => q.id !== o.id) };
   const next = free(sanitizePlaced({ ...o, ...(patch.pos ? { pos: patch.pos } : {}), ...(patch.rotY === undefined ? {} : { rotY: patch.rotY }), pose, size: poseSize(pose) }));

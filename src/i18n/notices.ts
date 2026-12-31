@@ -1,6 +1,6 @@
 import type { NoticeCode } from '../contracts';
 
-type NoticeKeys = { [K in NoticeCode as `notice.${K}`]: string };
+export type NoticeKeys = { [K in NoticeCode as `notice.${K}`]: string };
 
 export const notices: NoticeKeys = {
   'notice.areaTooSmall': 'Xona maydoni juda kichik: kamida {min} m².',

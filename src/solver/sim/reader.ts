@@ -14,7 +14,7 @@ export interface Reader {
 }
 const STRIDE = 32;
 
-// out: har katakka 7 f32 = cho'kkan jami (mkg/m3 * katak), keyin -x, +x, -y, +y, -z, +z yuzlarga ulushi (DUST dagi v_d * c bo'yicha)
+// out: 7 f32 per cell = settled total (ug/m3 * cell), then the shares of the faces -x, +x, -y, +y, -z, +z (by v_d * c as in DUST)
 const DEPOSIT_WGSL = `${HEAD}
 ${DEPO_WGSL}
 @group(0) @binding(1) var<storage, read> acc: array<vec4f>;
@@ -51,9 +51,9 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   for (var f = 0; f < 6; f++) { out[7u * g.x + 1u + u32(f)] = select(0.0, total * w[f] / sum, sum > 0.0); }
 }`;
 
-// Hajm: vp = siyrak to'r o'lchami (cx, cy, cz) va koeffitsient f; har siyrak katak = f^3 katakdagi suyuq kataklar o'rtachasi
+// Volume: vp = size of the coarse grid (cx, cy, cz) and factor f; each coarse cell = mean of the fluid cells in f^3 cells
 const VOLUME_WGSL = `${HEAD}
-struct Cell { a: vec4f, u: vec4f } // a = T (C), PM2.5 (mkg/m3), 0, qattiq (1); u = tezlik (lattice)
+struct Cell { a: vec4f, u: vec4f } // a = T (C), PM2.5 (ug/m3), 0, solid (1); u = velocity (lattice)
 @group(0) @binding(1) var<storage, read> tsrc: array<f32>;
 @group(0) @binding(2) var<storage, read> mac: array<vec4f>;
 @group(0) @binding(3) var<storage, read> flags: array<u32>;

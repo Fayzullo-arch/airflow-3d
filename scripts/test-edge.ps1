@@ -1,4 +1,4 @@
 $root = Split-Path -Parent $PSScriptRoot
 $chrome = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $chrome) { Write-Error "Edge topilmadi"; exit 1 }
+if (-not $chrome) { Write-Error "Edge not found"; exit 1 }
 Start-Process $chrome -ArgumentList "--remote-debugging-port=9334", "--user-data-dir=$root\.tools\profile-edge", "--force_high_performance_gpu", "--window-size=1600,1000", "--no-first-run", "--disable-features=CalculateNativeWinOcclusion", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "http://localhost:5173/"

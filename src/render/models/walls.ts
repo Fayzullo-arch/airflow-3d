@@ -32,7 +32,7 @@ export function wallMatrix(wall: Wall): Matrix4 {
   return new Matrix4().makeBasis(x, y, z).setPosition(wall.a[0], 0, wall.a[1]);
 }
 
-// hole: zina tuynugi (tekis shiftda yoki pog'onali shiftning ko'tarilgan qismida)
+// hole: the stair hole (in a flat ceiling or in the raised part of a tray ceiling)
 export function ceilingMesh(points: Vec2[], info: CeilingInfo, color?: string, hole: Vec2[] | null = null): Mesh {
   const parts: BufferGeometry[] = [], H = info.base, rise = info.peak - info.base;
   if (info.inset) {

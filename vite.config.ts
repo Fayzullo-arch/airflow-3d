@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 import { gpuPlugin } from './scripts/gpu-plugin.mjs';
 
 export default defineConfig({
-  base: './', // GitHub Pages: sayt /airflow-3d/ ichida ochiladi
+  base: './', // GitHub Pages serves the site under /airflow-3d/
   plugins: [gpuPlugin()],
   server: { port: 5173, strictPort: true, watch: { ignored: ['**/.tools/**'] } },
   build: { target: 'es2022' },

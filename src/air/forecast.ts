@@ -1,10 +1,10 @@
 import physics from '../../config/physics.json';
 
 const cfg = physics.airq.ahead;
-export interface Means { co2: number; age: number } // xona o'rtachasi: CO2 ortig'i ppm, yosh s
+export interface Means { co2: number; age: number } // room average: CO2 excess ppm, age s
 export interface Exchange { kCo2: number; kAge: number } // 1/s
 
-// Havo almashinuvi hisobdan olinadi: k_yosh = (1 - d yosh / dt) / yosh, k_CO2 = (manba - dM / dt) / M; chegaralari ACH atrofida
+// Air exchange comes from the calculation: k_age = (1 - d age / dt) / age, k_CO2 = (source - dM / dt) / M; limits around the ACH
 export function createExchange() {
   let held: Exchange | null = null;
   const now = (ach: number): Exchange => { const base = Math.max(cfg.minAch, ach) / 3600; return held ?? { kCo2: base, kAge: base }; };
@@ -19,5 +19,5 @@ export function createExchange() {
   return { now, smooth, reset: () => { held = null; } };
 }
 
-// Aralashgan xona: hisob boshidan beri havo yoshi, s (qatlam keyinroq yoqilganda boshlang'ich qiymat)
+// Mixed room: age of air since the start of the run, s (initial value when the layer is turned on later)
 export const mixedAge = (clockS: number, ach: number): number => { const k = Math.max(cfg.minAch, ach) / 3600; return k * clockS > 1e-4 ? (1 - Math.exp(-k * clockS)) / k : clockS; };

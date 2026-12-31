@@ -22,7 +22,7 @@ function lines(points: Vec3[], color: Color, opacity: number): LineSegments {
   return line;
 }
 
-// Qo'shni xona: hisobi taxminiy bo'lgani uchun yarim shaffof qobiq; umumiy devor va plita bizning xonaniki
+// Neighboring room: a semi-transparent shell, because its calculation is approximate; the shared wall and slab belong to our room
 function shellOf({ annex, room, walls, baseY, shared }: AnnexPlan, project: Project, hole: Vec2[] | null, on: boolean): Group {
   const group = new Group(), color = new Color(on ? look.select : look.color), high = room.room.height, points = walls.map((w) => w.a), floor = annex.place === 'below' || !hole ? outlineShape(points) : outlineShape(points, [hole]);
   group.add(sheet(new ShapeGeometry(floor).rotateX(Math.PI / 2), color, look.floor[annex.place], 1));
@@ -42,7 +42,7 @@ function shellOf({ annex, room, walls, baseY, shared }: AnnexPlan, project: Proj
   return group;
 }
 
-// Tuynukning yon yuzalari: pastki xona shiftidan yuqori qavat poligacha
+// Side faces of the hole: from the ceiling of the lower room to the floor of the upper storey
 function slabRing(hole: Vec2[], y0: number, y1: number): Mesh {
   const position = hole.flatMap(([ax, az], i) => { const [bx, bz] = hole[(i + 1) % hole.length]; return [ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y0, az, bx, y1, bz, ax, y1, az]; });
   const geometry = new BufferGeometry().setAttribute('position', new Float32BufferAttribute(position, 3)), material = matte(look.slab, 0.9);

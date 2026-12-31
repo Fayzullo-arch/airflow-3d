@@ -1,5 +1,5 @@
-# Poly Haven tree_small_02 (CC0) -> public/assets/tree/tree.bin + webp: barg va shoxlar siyraklashtirilgan uchburchaklar bilan, shakli saqlanadi
-# python scripts/assets-tree.py <yuklangan papka> public/assets/tree
+# Poly Haven tree_small_02 (CC0) -> public/assets/tree/tree.bin + webp: leaves and branches with fewer triangles, the shape is kept
+# python scripts/assets-tree.py <download folder> public/assets/tree
 import sys, json, struct, numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
@@ -12,7 +12,7 @@ def acc(i):
     a = g['accessors'][i]; v = g['bufferViews'][a['bufferView']]; n = {'VEC3': 3, 'VEC2': 2, 'SCALAR': 1}[a['type']]; t = {5126: np.float32, 5125: np.uint32, 5123: np.uint16}[a['componentType']]
     x = np.frombuffer(raw, t, a['count'] * n, v.get('byteOffset', 0) + a.get('byteOffset', 0)); return x.reshape(-1, n) if n > 1 else x
 
-def simplify(P, F, keep, border=40.0):  # yarim qirra yig'ish (Garland, Heckbert kvadrikasi): uchlar o'z joyida qoladi, shuning uchun UV va normallar ham
+def simplify(P, F, keep, border=40.0):  # half-edge collapse (Garland, Heckbert quadrics): vertices stay in place, so UVs and normals do too
     F = [tuple(f) for f in F]; Q = np.zeros((len(P), 4, 4)); edges = {}
     def plane(n, p, w): q = np.r_[n, -n @ p]; return w * np.outer(q, q)
     for f in F:
@@ -52,7 +52,7 @@ def parts(P, I):
     _, w = np.unique(np.round(P * 1e5).astype(np.int64), axis=0, return_inverse=True); J = w.ravel()[I]; n = J.max() + 1
     return connected_components(coo_matrix((np.ones(2 * len(J)), (np.r_[J[:, 0], J[:, 1]], np.r_[J[:, 1], J[:, 2]])), shape=(n, n)), directed=False)[1][J[:, 0]]
 
-def reduce(P, U, I, share, least):  # bir xil UV li bo'laklar (nusxalar) uchun soddalashtirish bir marta hisoblanadi
+def reduce(P, U, I, share, least):  # parts with the same UVs (copies) are simplified once
     lab = parts(P, I); order = np.argsort(lab, kind='stable'); I = I[order]; lab = lab[order]; cut = np.r_[0, np.where(np.diff(lab))[0] + 1, len(lab)]; cache = {}; out = []
     for a, b in zip(cut[:-1], cut[1:]):
         tri = I[a:b]; vs, loc = np.unique(tri, return_inverse=True); loc = loc.reshape(-1, 3); key = (len(vs), loc.tobytes(), np.round(U[vs] * 2000).astype(np.int32).tobytes())
@@ -61,7 +61,7 @@ def reduce(P, U, I, share, least):  # bir xil UV li bo'laklar (nusxalar) uchun s
             weld = weld[(weld[:, 0] != weld[:, 1]) & (weld[:, 1] != weld[:, 2]) & (weld[:, 0] != weld[:, 2])]
             cache[key] = simplify(p.astype(np.float64), weld, max(least, int(share * (b - a))))
         out.append(vs[cache[key]])
-    print(len(out), 'bolak', len(cache), 'shablon', len(I), '->', sum(map(len, out)), 'uchburchak'); return out
+    print(len(out), 'parts', len(cache), 'templates', len(I), '->', sum(map(len, out)), 'triangles'); return out
 
 rng = np.random.default_rng(7); prims = g['meshes'][0]['primitives']; geo = []
 for k, uv, share, least, tf in ((2, 'TEXCOORD_0', 0.3, 40, None), (0, 'TEXCOORD_1', 0.16, 6, ((3, 0.6), (0, 0.4))), (1, 'TEXCOORD_0', 0.12, 3, None)):
@@ -72,7 +72,7 @@ wood = cKDTree(np.vstack([geo[0][0], geo[1][0][::3]])); head = {'parts': []}; bl
 for name, (P, N, U, comps) in zip(('trunk', 'branch', 'leaf'), geo):
     if name == 'leaf': comps = [comps[i] for i in rng.permutation(len(comps))]
     ids, idx, w, ph, base, grown = [], [], [], [], 0, []
-    if name == 'leaf': grow = np.sqrt(area(P, acc(prims[1]['indices']).reshape(-1, 3).astype(np.int64)) / area(P, np.concatenate(comps)))  # barg yuzasi asl modeldagidek saqlanadi
+    if name == 'leaf': grow = np.sqrt(area(P, acc(prims[1]['indices']).reshape(-1, 3).astype(np.int64)) / area(P, np.concatenate(comps)))  # the leaf area stays as in the original model
     for c in comps:
         vs, loc = np.unique(c, return_inverse=True); ids.append(vs); idx.append(loc.reshape(-1, 3) + base); base += len(vs)
         if name == 'leaf': d = wood.query(P[vs])[0]; root = P[vs[d.argmin()]]; grown.append(root + (P[vs] - root) * grow); w.append((d - d.min()) / 0.12); ph.append(np.full(len(vs), rng.random()))

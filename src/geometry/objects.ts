@@ -41,7 +41,7 @@ export function boxInsideRoom(box: Box, points: Vec2[], height: number): boolean
 type Item = Placed & { id: string; kind?: string; catalogId?: string; corner?: 'left' | 'right'; seatM?: number };
 const solidItems = (project: Project, skip?: string): Item[] => [...project.heaters.filter(blocks), ...project.objects.filter(isSolidObject)].filter((it) => it.id !== skip);
 const solidBoxes = (project: Project, skip?: string): Box[][] => solidItems(project, skip).map(cornerBoxes);
-// Stul stol tagiga kirishi mumkin: bu juftlik tashqi qutisi bilan emas, bo'laklari bilan solishtiriladi
+// A chair may slide under a table: this pair is compared by parts, not by outer boxes
 const tucks = (a: Item, b: Item): boolean => (a.kind === 'chair' && b.kind === 'table') || (a.kind === 'table' && b.kind === 'chair');
 function clash(a: Item, b: Item): boolean {
   const boxes = (it: Item) => (tucks(a, b) && it.kind ? objectParts({ ...it, kind: it.kind })?.map((part) => partBox(it, part)) : null) ?? cornerBoxes(it), others = boxes(b);
@@ -184,7 +184,7 @@ export function validateProject(project: Project): Notice | null {
   return hasCollision(project, points) ? { code: 'collision', level: 'warn' } : null;
 }
 
-export interface Sweep { z0: number; pitch: number; rows: Vec2[] } // robot yo'li: z bo'yicha qatorlar, har qatorda [x0, x1]
+export interface Sweep { z0: number; pitch: number; rows: Vec2[] } // robot path: rows along z, [x0, x1] in each row
 
 export function sweepPlan(xs: ArrayLike<number>, zs: ArrayLike<number>, use: (q: number) => boolean, pitch: number): { sweep: Sweep; u: Float32Array } | null {
   let z0 = Infinity, z1 = -Infinity;

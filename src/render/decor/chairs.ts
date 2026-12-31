@@ -7,7 +7,7 @@ import { soft } from '../models/furniture';
 const COLOR = { oak: '#c89a64', seat: '#5d6b70', cover: '#4f7470', pillow: '#d8cfbd', piping: '#446561' };
 const UP = new Vector3(0, 1, 0);
 
-// Ikki nuqta orasidagi dumaloq tayoq (qiya oyoq va ustunlar uchun)
+// Round stick between two points (for slanted legs and posts)
 export function rod(from: Vec3, to: Vec3, r0: number, r1: number, material: Material): Mesh {
   const a = new Vector3(...from), b = new Vector3(...to), dir = b.clone().sub(a), mesh = new Mesh(new CylinderGeometry(r1, r0, dir.length(), 14), material);
   mesh.position.copy(a).addScaledVector(dir, 0.5);
@@ -27,7 +27,7 @@ export function chair([w, h, d]: Vec3): Group {
   }
   for (const s of [-1, 1]) group.add(rod([-x + 0.03, frame - 0.02, s * (z - 0.055)], [x - 0.03, frame - 0.02, s * (z - 0.055)], 0.014, 0.014, oak));
   group.add(soft(w - 0.02, p.seatM + 0.012, d - 0.09, 0, frame, 0.03, cover, 0.024));
-  // Egilgan suyanchiq: besh bo'lak yoy bo'ylab
+  // Curved backrest: five pieces along an arc
   const n = 5, wide = w - 0.05, high = (h - top) * 0.5, low = h - high - 0.01;
   for (let k = 0; k < n; k++) {
     const u = (k + 0.5) / n - 0.5, pad = soft(wide / n + 0.012, high, 0.032, u * wide, low, -d / 2 + 0.046 + (0.25 - u * u) * 0.02, cover, 0.014);

@@ -1,65 +1,66 @@
 # AirFlow 3D
 
-Xona ichida issiq va salqin havo qanday aylanishini, chang qanday tarqalishini va havo qayerda dimlashini 3D da ko'rsatadigan dastur. Brauzerda ishlaydi, hamma hisob videokartada (WebGPU) bajariladi.
+A 3D simulator of how warm and cool air moves in a room, where dust travels and settles, and where the air gets stale. It runs in the browser; everything is calculated on the graphics card with WebGPU.
 
-**Saytda ochish: https://fayzullo-arch.github.io/airflow-3d/**
+**Open it here: https://fayzullo-arch.github.io/airflow-3d/**
 
-![Zal: tayyor shablon xona](docs/shablon-zal.png)
+![Living room, one of the furnished rooms](docs/living-room.png)
 
-## Nimalar qila oladi
+## Features
 
-- **Xona:** shakli, o'lchami, devor, pol va shift materiali, deraza va eshik, qo'shni xona va zina.
-- **Tayyor xonalar:** zal, spalniy va oshxona, mebeli bilan.
-- **Jihozlar:** radiator, konditsioner, havo tozalagich, ventilyatsiya, plita, mebel.
-- **Harorat:** issiq va sovuq havo tumani, kesim, oqim strelkalari va zarrachalar.
-- **Komfort:** skvoznyak, bosh va to'piq harorati farqi, sovuq pol.
-- **Zararli havo:** odam nafasidan CO₂, kislorod, dim havo; eng xavfli 10 % zona 3D da ko'rinadi.
-- **Chang:** PM2.5 tarqalishi va mebelga cho'kishi.
-- **Tashqi muhit:** 4 fasl, quyosh, shamol, soya beradigan daraxt.
-- **Prognoz:** 1 soniyada 1 soat, 1 kun yoki 1 hafta.
+- **Room:** shape, size, wall, floor and ceiling materials, windows and doors, a neighboring room and stairs.
+- **Furnished rooms:** a living room, a bedroom and a kitchen to start from.
+- **Equipment:** radiators, a heated floor, air conditioner, air purifier, ventilation, range hood, furniture.
+- **Temperature:** hot and cold air clouds, section planes, flow arrows and particles.
+- **Comfort:** drafts, head-to-ankle temperature difference, cold floor (ISO 7730).
+- **Unhealthy air:** CO₂ from breathing, oxygen, stale air; the worst 10 % of the air is shown in 3D.
+- **Dust:** how PM2.5 spreads and settles on furniture.
+- **Outdoors:** four seasons, sun, wind, and a tree that gives shade.
+- **Forecast:** one second can stand for an hour, a day or a week.
+- **Languages:** English, Russian and Uzbek. Switch in the top bar; the choice is remembered.
 
-| Issiq, sovuq, komfort va dim havo zonalari | Odamlar atrofidagi zararli havo |
+| Hot air, cold air, comfort and stale air zones | Unhealthy air around people |
 |---|---|
-| ![Tumanlar](docs/tumanlar.png) | ![Zararli havo](docs/opka-10.png) |
+| ![Air zones](docs/fogs.png) | ![Unhealthy air](docs/unhealthy-air.png) |
 
-| Tayyor xonalar oynasi | Yozda daraxt soyasi |
+| Choosing a furnished room | Shade of a tree in summer |
 |---|---|
-| ![Shablonlar](docs/shablon-oyna.png) | ![Daraxt](docs/daraxt-yoz.png) |
+| ![Furnished rooms](docs/templates.png) | ![Tree shade](docs/tree-shade.png) |
 
-## Nima kerak
+## Requirements
 
-- Kompyuterda yangi Chrome yoki Edge (WebGPU bilan). Telefon uchun moslanmagan.
-- Alohida videokarta tavsiya etiladi (dastur RTX 3070 Laptop da sinalgan). Noutbukda: Windows Sozlamalar → Tizim → Displey → Grafika → Chrome yoki Edge → "Yuqori unumdorlik".
-- Sekin ishlasa, yuqoridagi "Sifat" ni "past" qiling.
+- A computer with a recent version of Chrome or Edge (with WebGPU). The app is not adapted to phones.
+- A dedicated graphics card is recommended; the app was tested on an RTX 3070 Laptop. On a Windows laptop: Settings → System → Display → Graphics → Chrome or Edge → "High performance".
+- If it runs slowly, set "Quality" in the top bar to "low".
 
-Loyiha brauzerning o'zida saqlanadi, hech qayerga yuborilmaydi. Videokarta yuklamasi (%) faqat dastur kompyuterda ishga tushirilganda ko'rinadi, saytda ko'rinmaydi.
+Your project is stored in your own browser and is not sent anywhere. The graphics card load (%) is shown only when the app runs on your own computer, not on the website.
 
-## Kompyuterda ishga tushirish
+## Running it locally
 
-[Node.js](https://nodejs.org) 22 yoki yangisi kerak.
+You need [Node.js](https://nodejs.org) 22 or newer.
 
 ```
 npm install
 npm run dev
 ```
 
-Keyin http://localhost:5173 ochiladi. Windows da `npm install` dan keyin `start.bat` ni ikki marta bosish ham yetadi.
+Then open http://localhost:5173. On Windows you can also double-click `start.bat` after `npm install`. The local version opens in Uzbek at first; choose English in the top bar.
 
-| Buyruq | Vazifasi |
+| Command | What it does |
 |---|---|
-| `npm run dev` | dasturni ishga tushirish |
-| `npm run check` | tiplar, ESLint va testlar |
-| `npm run build` | tayyor sayt (`dist` papkasi) |
+| `npm run dev` | starts the app |
+| `npm run check` | type check, ESLint and tests |
+| `npm run build` | builds the website into `dist` |
 
-## Hisobning aniqligi
+## Accuracy
 
-Havo oqimi panjarali Boltzmann usulida (LBM, D3Q19) hisoblanadi. Tenglama va koeffitsientlar [PHYSICS.md](PHYSICS.md) da. Hisob adabiyotdagi etalon masalalar bilan tekshirilgan, lekin haqiqiy xonadagi o'lchov bilan solishtirilmagan. Natija taxminiy: uni ventilyatsiya loyihasi, tibbiy xulosa yoki gaz xavfsizligi uchun asos qilib olmang.
+Air flow is calculated with the lattice Boltzmann method (LBM, D3Q19). The solver has been checked against reference cases from the literature, but **not against measurements in a real room**. The results are estimates: do not use them for ventilation design, medical conclusions or gas safety.
 
-## Tuzilishi
+The equations, coefficients and reference cases are in [docs/PHYSICS.md](docs/PHYSICS.md).
 
-- [ARCHITECTURE.md](ARCHITECTURE.md): kod qayerda joylashgan
-- [STATE.md](STATE.md): bajarilgan ishlar, cheklovlar, ma'lum xatolar
-- [PHYSICS.md](PHYSICS.md): fizika
-- [CLAUDE.md](CLAUDE.md), [DAVOM.md](DAVOM.md), [specs/](specs): ishlab chiqish tartibi
+## Code
 
-Stek: TypeScript, React (faqat interfeys), Three.js, WebGPU / WGSL, Vite, Vitest. Tekstura, osmon va daraxt modellari [Poly Haven](https://polyhaven.com) dan (CC0).
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the code is organized
+- [docs/PHYSICS.md](docs/PHYSICS.md): the physics behind it
+
+TypeScript, React (interface only), Three.js, WebGPU / WGSL, Vite, Vitest. Textures, skies and the tree model are from [Poly Haven](https://polyhaven.com) (CC0).

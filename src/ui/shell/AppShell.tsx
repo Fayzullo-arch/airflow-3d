@@ -8,7 +8,7 @@ import { useActions, useUiState } from '../hooks';
 import { getPanels, onReveal, type PanelDef } from '../registry';
 import { StatusBar } from '../sim/StatusBar';
 import { Toast } from './Toast';
-import { FullBar, Icon, ThemeToggle, Toolbar } from './Toolbar';
+import { FullBar, Icon, LangSelect, ThemeToggle, Toolbar } from './Toolbar';
 
 function PanelSection({ panel: { id, titleKey, Component } }: { panel: PanelDef }) {
   const [open, toggle] = useCollapsible(id);
@@ -115,6 +115,7 @@ export function AppShell({ viewport }: { viewport: HTMLElement }) {
       <header className="topbar">
         <h1><Icon name="logo" />{t('app.title')}</h1>
         <Toolbar />
+        <LangSelect />
         <ThemeToggle />
       </header>
       <div className="workspace">

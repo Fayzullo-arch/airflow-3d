@@ -18,8 +18,8 @@ const ok = (e: Edit): Project => { if ('error' in e) throw new Error(e.error.cod
 const base = (): Project => { const p = newProject('rect'); return { ...p, env: { ...p.env, windSpeed: 0, outdoorTempC: 0, indoorStartC: 20 } }; };
 const open = (p: Project, percent = 100): Project => ok(updateOpening(p, p.openings[p.openings.length - 1].id, { openPercent: percent }));
 
-describe('qo‘shni xona', () => {
-  it('yon xona: ko‘zgudek nusxa, yuzasi teng, umumiy devorga eshik qo‘shiladi, o‘chirilganda eshik ham ketadi', () => {
+describe('neighboring room', () => {
+  it('side room: mirrored copy, equal area, a door is added to the shared wall and removed with the room', () => {
     for (const kind of ['rect', 'L', 'T', 'octagon'] as const) {
       const p = { ...newProject(kind) }, walls = wallsOf(shapeToPoints(p.room.shape));
       walls.forEach((w) => {
@@ -38,7 +38,7 @@ describe('qo‘shni xona', () => {
     }
   });
 
-  it('eski fayl ochiladi, yangisi saqlanib qayta o‘qiladi; bitta yon va bitta qavat', () => {
+  it('an old file opens, a new one is saved and read back; one side room and one storey', () => {
     const p = base();
     expect(parseProject(serialize(p))).toEqual(p);
     let next = ok(setAnnex(ok(setAnnex(p, 'side', 0)), 'above'));
@@ -53,12 +53,12 @@ describe('qo‘shni xona', () => {
     expect(ok(setShapeKind(moved, 'L')).annexes).toHaveLength(2);
   });
 
-  it('zina: uch turi mebel bilan to‘qnashmaydi, tuynuk zina ustida, pog‘onalar qavatgacha chiqadi; o‘chirilsa qavat ham ketadi', () => {
+  it('stairs: three kinds do not collide with furniture, the hole is above the stairs, the steps reach the storey; deleting them removes the storey too', () => {
     const wide = refit({ ...base(), room: { ...base().room, shape: { kind: 'rect', w: 8, d: 6 } } }), p = ok(addObject(ok(addObject(wide, 'bed')), 'wardrobe')), next = ok(setAnnex(p, 'above')), stair = next.objects.find((o) => o.kind === 'stair');
-    if (!stair) throw new Error('zina yo‘q');
+    if (!stair) throw new Error('no stairs');
     for (const kind of ['straight', 'turn', 'spiral'] as const) for (const flip of [false, true]) {
       const made = ok(updateObject(next, stair.id, { stair: kind, flip })), o = made.objects.find((q) => q.id === stair.id);
-      if (!o) throw new Error('zina yo‘q');
+      if (!o) throw new Error('no stairs');
       expect(o.stair).toBe(kind);
       expect(validateProject(made)).toBeNull();
       const holes = holesOf(made), rise = storeyM(made), steps = stepsOf(o, rise);
@@ -74,7 +74,7 @@ describe('qo‘shni xona', () => {
     expect([...grid.types].some((t, c) => t === CELL.PORT && (grid.aux[c] & AUX.FLOOR) > 0)).toBe(true);
   });
 
-  it('hisobdagi yuzalar: ulanish portlari ACH ga kirmaydi, umumiy devor orqasida qo‘shni xona harorati', () => {
+  it('faces in the calculation: link ports are not part of ACH, the neighboring room temperature is behind the shared wall', () => {
     const p = ok(setAnnex(ok(setAnnex(base(), 'side', 0)), 'above')), zones = zonesOf(p), grid = voxelize(p, 0.16), model = buildRoom(grid, p, Infinity, zones);
     const ports = [...model.setup.flags].filter((f) => (f & 7) === 2);
     expect(ports.length).toBeGreaterThan(0);
@@ -86,8 +86,8 @@ describe('qo‘shni xona', () => {
     expect(at(zone0 - 4, 15)).toBeCloseTo(6, 5);
   });
 
-  it('tarmoq: qo‘shni xona derazasi ochilsa yopiq eshik tagidan ham havo o‘tadi, massa saqlanadi', () => {
-    let p = ok(addObject(base(), 'vent')); // cherdakka tortish
+  it('network: when the neighboring room\'s window is opened air also flows under the closed door, mass is conserved', () => {
+    let p = ok(addObject(base(), 'vent')); // draft to the attic
     p = open(ok(setAnnex(p, 'side', 0)), 0);
     const flowOf = (q: Project) => { const net = ventNet(q, 4); return { net, flow: ventFlow(net, 20) }; };
     const shut = flowOf(p), wide = flowOf(ok(changeAnnex(p, p.annexes?.[0].id ?? '', { windowPercent: 100 }))), sum = (f: typeof shut) => [...f.flow.ducts, ...f.flow.gaps, ...f.flow.leaks].reduce((a, b) => a + b, 0);
@@ -98,11 +98,11 @@ describe('qo‘shni xona', () => {
   });
 });
 
-describe('qo‘shni xona balansi', () => {
+describe('neighboring room balance', () => {
   const { rhoCp } = physics.air;
   const side = (): Project => ok(setAnnex(ok(addHeater(base(), 'radiator')), 'side', 0));
 
-  it('energiya: isitgich quvvati = yig‘ilgan issiqlik + tashqi devor, deraza, tirqish va bizning xonaga ketgani', () => {
+  it('energy: heater power = stored heat + losses to the outer wall, window, gaps and our room', () => {
     const p = side(), [z] = zonesOf(p), dt = 1, room = 15;
     stepZone(z, 1e-6, room, []);
     const before = z.storedJ;
@@ -118,22 +118,22 @@ describe('qo‘shni xona balansi', () => {
     expect(z.t[1]).toBeGreaterThan(z.t[0]);
   });
 
-  it('bosim: sof oqim nolga intiladi, zich xonada bosim teskari ta’sir qiladi', () => {
-    const p = side(), [z] = zonesOf(p), gain = physics.lbm.portCd * z.openM2 / physics.zone.press.uMin; // eshik: L = G (p - p0)
+  it('pressure: the net flow goes to zero, in an airtight room the pressure answers in the opposite direction', () => {
+    const p = side(), [z] = zonesOf(p), gain = physics.lbm.portCd * z.openM2 / physics.zone.press.uMin; // door: L = G (p - p0)
     let net = 0;
     for (let k = 0; k < 400; k++) { net = gain * (z.p - 0.02) * 0.5; stepZone(z, 0.5, 20, [{ layer: 0, inn: Math.max(0, net), out: Math.max(0, -net), t: 20, dust: [0, 0] }]); }
     expect(Math.abs(net)).toBeLessThan(0.01);
     expect(z.p).toBeCloseTo(0.02, 2);
   });
 
-  it('CO2 va havo yoshi: aralashgan xona, barqaror qiymat ulushlar bo‘yicha', () => {
+  it('CO2 and age of air: mixed room, steady value by shares', () => {
     const g: Gas = { co2: 0, age: 0 };
     for (let k = 0; k < 2000; k++) stepGas(g, { outM3h: 100, outdoorM3h: 50 }, 50, { co2: 900, age: 1200 }, 60);
     expect(g.co2).toBeCloseTo(600, 3);
     expect(g.age).toBeCloseTo((100 * 1200) / 150 + (50 / 150) * 3600, 0);
   });
 
-  it('derazasi ochilgan qo‘shni xona soviydi, ikki tomonlama oqim bo‘ladi', () => {
+  it('a neighboring room with an open window cools down and the flow goes both ways', () => {
     const p = ok(setAnnex(base(), 'side', 0)), shut = zonesOf(p)[0], wide = zonesOf(ok(changeAnnex(p, p.annexes?.[0].id ?? '', { windowPercent: 100 })))[0];
     for (let k = 0; k < 600; k++) { stepZone(shut, 1, 20, []); stepZone(wide, 1, 20, []); }
     expect(wide.t[0]).toBeLessThan(shut.t[0] - 3);

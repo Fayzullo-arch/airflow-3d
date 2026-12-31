@@ -1,12 +1,12 @@
-# Poly Haven HDRI (CC0) -> public/assets/sky: <fasl>.webp (ufq tasmasi), <fasl>-mask.webp (osmon = oq), <fasl>-top.webp (butun osmon), <fasl>-ground.webp (3,6 m choksiz yer), <fasl>.hdr (quyoshsiz yorug'lik)
-# python scripts/assets-sky.py <yuklangan papka> public/assets/sky [fasl]
+# Poly Haven HDRI (CC0) -> public/assets/sky: <season>.webp (horizon band), <season>-mask.webp (sky = white), <season>-top.webp (whole sky), <season>-ground.webp (3.6 m seamless ground), <season>.hdr (light without the sun)
+# python scripts/assets-sky.py <download folder> public/assets/sky [season]
 import sys, numpy as np
 from PIL import Image
 from scipy.ndimage import binary_erosion, label, map_coordinates, gaussian_filter, median_filter
 Image.MAX_IMAGE_PIXELS = None
 SRC, OUT = sys.argv[1:3]
 LO, HI, EYE, TILE = -14.0, 62.0, 1.6, 3.6
-SEASONS = {'winter': ('horn-koppe_snow', (2.9, 1.6), 9), 'spring': ('horn-koppe_spring', (0.1, 0.4), 9), 'summer': ('meadow_2', (1.75, -2.2), 61), 'autumn': ('autumn_park', (0.5, -1.0), 32)}  # HDRI, yer bo'lagi markazi (m), daraxtlar cho'qqisi (gradus)
+SEASONS = {'winter': ('horn-koppe_snow', (2.9, 1.6), 9), 'spring': ('horn-koppe_spring', (0.1, 0.4), 9), 'summer': ('meadow_2', (1.75, -2.2), 61), 'autumn': ('autumn_park', (0.5, -1.0), 32)}  # HDRI, center of the ground patch (m), top of the trees (degrees)
 
 def read_hdr(path):
     f = open(path, 'rb')
@@ -34,19 +34,19 @@ def sky_mask(a, top):  # 0..1, a = sRGB 0..1
     ref = np.percentile(np.where(el > 0, lum, np.nan)[:h // 2], 60, axis=1); edge = int((90 - 4) / 180 * h); ref[edge:] = ref[edge]; ref = np.r_[ref, np.full(h - len(ref), ref[-1])][:, None]
     m = (el > -0.4) & (((b >= r) & (b >= g * 0.985) & (lum > 0.72 * ref)) | ((lum > 0.8) & (b > 0.93 * np.maximum(r, g)))) | (el > top)
     m = median_filter(m.astype(np.float32), 3)
-    if top < 20: parts, _ = label(m > 0.5); m[parts != parts[0, 0]] = 0  # tepalik o'rmoni ichidagi qor dog'lari osmon emas
+    if top < 20: parts, _ = label(m > 0.5); m[parts != parts[0, 0]] = 0  # snow patches inside the hill forest are not sky
     return m
 
-def drop_specks(small, least=100):  # osmondagi mayda dog'lar (quyosh halqasi) ham osmon
+def drop_specks(small, least=100):  # small specks in the sky (sun halo) are sky too
     a = np.asarray(small).copy(); parts, _ = label(a < 128); size = np.bincount(parts.ravel()); a[(parts > 0) & (size[parts] < least)] = 255
     return Image.fromarray(a)
 
-def no_sun(img, mask, sun_col):  # quyosh tomondagi osmon qarama-qarshi tomonning ko'zgudagi aksi bilan almashtiriladi
+def no_sun(img, mask, sun_col):  # the sky on the sun side is replaced by a mirror image of the opposite side
     h, w, _ = img.shape; d = (np.arange(w) - sun_col + w / 2) % w - w / 2; near = np.abs(d) < w / 4
     src = np.round(sun_col + w / 2 - d).astype(int) % w; far = ~near
     sure = binary_erosion(mask > 0.5, iterations=max(2, w // 700)).astype(np.float32); clean = img.copy(); done = sure.copy(); k = 4
     small, weight = [x[::k, ::k] for x in (img * sure[..., None], sure)]
-    for sigma in (w / 1200, w / 400, w / 130, w / 40):  # daraxt va tog' ortidagi osmon: atrofdagi osmondan silliq to'ldiriladi
+    for sigma in (w / 1200, w / 400, w / 130, w / 40):  # sky behind trees and mountains: filled smoothly from the sky around it
         g = gaussian_filter(weight, sigma / k, mode=('nearest', 'wrap')); part = np.stack([gaussian_filter(small[..., c], sigma / k, mode=('nearest', 'wrap')) for c in range(3)], -1) / np.maximum(g, 1e-6)[..., None]
         use = (done < 0.5) & (np.repeat(np.repeat(g, k, 0), k, 1)[:h, :w] > 0.02); clean[use] = np.repeat(np.repeat(part, k, 0), k, 1)[:h, :w][use]; done[use] = 1
     ease = np.clip((elevation(h) - 3) / 14, 0, 1)[:, None, None]; ease = ease * ease * (3 - 2 * ease); fill = np.where(near[None, :, None], clean[:, src], clean)
@@ -77,4 +77,4 @@ for season in sys.argv[3:] or SEASONS:
     m2 = np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).resize((2048, 1024), Image.BOX), np.float32) / 255; env, _ = no_sun(np.minimum(hdr, 40), m2, sun * 2048)
     env = env.reshape(512, 2, 1024, 2, 3).mean((1, 3)); el = np.radians(elevation(512))[:, None]; weight = np.cos(el) * np.maximum(np.sin(el), 0); y = env @ [.2126, .7152, .0722]
     env *= 1 / ((y * weight).sum() * (np.pi / 512) * (2 * np.pi / 1024) / np.pi); write_hdr(f'{OUT}/{season}.hdr', env.astype(np.float32))
-    ring = img[row(-3):row(-5)].mean((0, 1)); print(season, 'quyosh ustuni', round(sun, 3), 'halqa rangi', ring.round(3), 'yer', tile.__name__)
+    ring = img[row(-3):row(-5)].mean((0, 1)); print(season, 'sun column', round(sun, 3), 'ring color', ring.round(3), 'ground', tile.__name__)

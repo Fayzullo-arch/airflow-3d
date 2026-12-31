@@ -8,7 +8,7 @@ export function fitTv(h: Heater): Heater {
   return { ...h, stand, size: tv.size.map((v) => roundM(even(v))) as Vec3, powerW: tv.powerW, pos: [h.pos[0], stand ? 0 : editor.tv.wallY, h.pos[2]] };
 }
 
-// Burchakli shakl: yon qism qo'shilganda chuqurlik seatM ga o'tadi, olinganda qaytadi; joy tugamasligi uchun har tomonda freeM ochiq qoladi
+// Corner shape: when the side part is added the depth goes into seatM, when removed it comes back; freeM stays open on every side so that there is room left
 export function fitCorner(o: SceneObject, was: SceneObject): SceneObject {
   if (o.kind !== 'sofa' && o.kind !== 'bench') return o;
   const cfg = editor.corner, even = (v: number) => roundM(Math.round(v / 0.02) * 0.02), [w, h, d] = o.size;

@@ -2,12 +2,12 @@ import physics from '../../config/physics.json';
 import type { Project, Rot, SceneObject, Vec2, Vec3 } from '../contracts';
 
 const cfg = physics.tree, M = cfg.model;
-export type Season = 0 | 1 | 2 | 3; // qish, bahor, yoz, kuz
+export type Season = 0 | 1 | 2 | 3; // winter, spring, summer, autumn
 export const seasonOf = (month: number): Season => Math.floor((month % 12) / 3) as Season;
 export const isTree = (o: { kind: string }): boolean => o.kind === 'tree';
 export const treeOf = (project: Project): SceneObject | undefined => project.objects.find(isTree);
 
-// Toj = ellipsoid (dunyo o'qlari bo'yicha, m); extinction: soyabon bo'ylab 1 m yo'lda nurning so'nishi, 1/m
+// Crown = ellipsoid (along world axes, m); extinction: loss of light per 1 m of path through the canopy, 1/m
 export interface Crown { center: Vec3; radii: Vec3; extinction: number; leaf: number }
 export const turn = (x: number, z: number, rotY: Rot): Vec2 => (rotY === 90 ? [z, -x] : rotY === 180 ? [-x, -z] : rotY === 270 ? [-z, x] : [x, z]);
 
@@ -17,7 +17,7 @@ export function crownOf(o: Pick<SceneObject, 'pos' | 'rotY' | 'size'>, month: nu
   return { center: [o.pos[0] + cx, o.pos[1] + M.centerM[1] * s, o.pos[2] + cz], radii: across ? [c * s, b * s, a * s] : [a * s, b * s, c * s], extinction: (cfg.kLeaf * M.leafM2 * leaf + cfg.kWood * M.woodM2) / (volume * s), leaf };
 }
 
-// Ber - Lambert: tau = exp(-so'nish x tojdagi yo'l); nur p nuqtadan dir tomonga (quyoshga) ketadi
+// Beer - Lambert: tau = exp(-extinction x path in the crown); the ray goes from p in direction dir (to the sun)
 export function through({ center, radii, extinction }: Crown, p: Vec3, dir: Vec3): number {
   let a = 0, b = 0, c = -1;
   for (let k = 0; k < 3; k++) { const o = (p[k] - center[k]) / radii[k], d = dir[k] / radii[k]; a += d * d; b += o * d; c += o * o; }

@@ -1,6 +1,6 @@
 import editor from '../../../config/editor.json';
 import { HEATER_GROUP, LIMITS, type Heater, type HeaterGroup } from '../../contracts';
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { Ends, Tube } from '../dock/parts';
 import { clampTo, useDraft } from '../env/dial';
 import { useActions, useUiState } from '../hooks';
@@ -14,7 +14,7 @@ const ART = {
 const icon = (d: string) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 const inGroup = (list: Heater[], group: HeaterGroup) => list.filter((h) => HEATER_GROUP[h.kind] === group);
 
-// Guruhning umumiy harorati: termostati yo'q moslama doim to'liq quvvatda, surgich chekkada turadi
+// Common temperature of the group: a device without a thermostat always runs at full power, the slider stands at the end
 export function setpointOf(list: Heater[], group: HeaterGroup): { c: number; full: boolean; mixed: boolean } {
   const set = list.flatMap((h) => (h.thermostatC === undefined ? [] : [h.thermostatC]));
   if (!set.length) return { c: group === 'heating' ? HI : LO, full: true, mixed: false };
@@ -29,7 +29,7 @@ export function Climate({ group, onHint }: { group: HeaterGroup; onHint(text: st
     if (other.some((h) => h.on) && !rival.full && (group === 'heating' ? thermostatC > rival.c : thermostatC < rival.c)) onHint(t('climate.fight'));
     actions.updateHeaters(group, on ? { thermostatC } : { thermostatC, on: true });
   };
-  const draft = useDraft(c, commit), held = draft.value !== c, busy = on && (full || (group === 'heating' ? roomC < c : roomC > c)), label = t(`climate.${group}.set`), shown = full && !held ? t('climate.full') : `${mixed && !held ? '~' : ''}${draft.value}`, title = t(`climate.${group}`);
+  const draft = useDraft(c, commit), held = draft.value !== c, busy = on && (full || (group === 'heating' ? roomC < c : roomC > c)), label = t(`climate.${group}.set`), shown = full && !held ? t('climate.full') : `${mixed && !held ? '~' : ''}${dec(draft.value)}`, title = t(`climate.${group}`);
   if (!list.length) {
     return (
       <section className={`env-gauge room-station room-climate ${group}`} aria-label={title}>
@@ -38,7 +38,7 @@ export function Climate({ group, onHint }: { group: HeaterGroup; onHint(text: st
       </section>
     );
   }
-  const power = t(`climate.${group}.${on ? 'off' : 'on'}`), now = t('climate.now', { c: roomC.toFixed(1).replace('.', ',') });
+  const power = t(`climate.${group}.${on ? 'off' : 'on'}`), now = t('climate.now', { c: dec(roomC, 1) });
   return (
     <section className={`env-gauge room-station room-climate ${group}${on ? '' : ' off'}${busy ? ' busy' : ''}`} aria-label={title}>
       <header><button type="button" className="room-title" aria-pressed={on} aria-label={power} title={power} onClick={() => actions.updateHeaters(group, { on: !on })}>{icon(POWER)}<b>{title}</b></button></header>

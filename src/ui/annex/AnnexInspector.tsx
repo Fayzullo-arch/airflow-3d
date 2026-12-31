@@ -1,11 +1,10 @@
 import { LIMITS, type AnnexStats, type SceneObject, type StairKind, type Vec3 } from '../../contracts';
-import { t } from '../../i18n';
+import { num, t } from '../../i18n';
 import { CheckField, InspectorFrame, POSITION_RANGE, SelectField } from '../controls/fields';
 import { NumberField } from '../controls/NumberField';
 import { useActions, useUiState } from '../hooks';
 
 const KINDS: StairKind[] = ['straight', 'turn', 'spiral'];
-const num = (v: number, digits = 0) => v.toFixed(digits).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, digits ? '' : ' ');
 const rowsOf = (s: AnnexStats): [string, string][] => [
   ['low', `${num(s.lowC, 1)} °C`], ['up', `${num(s.upC, 1)} °C`], ['in', `${num(s.inM3h)} ${t('unit.m3h')}`], ['out', `${num(s.outM3h)} ${t('unit.m3h')}`], ['heat', `${s.heatW > 0.5 ? '+' : ''}${num(s.heatW)} ${t('unit.w')}`],
   ['outdoor', `${num(s.outdoorM3h)} ${t('unit.m3h')}`], ['heater', `${num(s.heaterW)} ${t('unit.w')}`], ['dust', `${num(s.pm25, 1)} ${t('unit.ugm3')}`], ...(s.co2Ppm === undefined ? [] : [['co2', `${num(s.co2Ppm)} ppm`] as [string, string]]),

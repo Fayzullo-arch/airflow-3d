@@ -18,14 +18,14 @@ export function nearestWall(walls: Wall[], x: number, z: number): Wall | null {
   return best;
 }
 
-// Orqasi devorda (depth < 0: devor ichida, old yuzi devor tekisligida)
+// Back to the wall (depth < 0: inside the wall, front in the wall plane)
 export function onWall<T extends SceneObject>(o: T, wall: Wall, at?: number): T {
   const half = o.size[0] / 2, along = at ?? alongWall(wall, o.pos[0], o.pos[2]), s = wall.length >= o.size[0] ? clamp(along, [half, wall.length - half]) : wall.length / 2;
-  const [x, z] = wallPoint(wall, s, o.recessed ? -o.size[2] / 2 : Math.ceil(o.size[2] * 50 - EPS) / 100); // toq sm da ham devordan chiqmaydi
+  const [x, z] = wallPoint(wall, s, o.recessed ? -o.size[2] / 2 : Math.ceil(o.size[2] * 50 - EPS) / 100); // stays inside the wall for odd centimeters too
   return { ...o, rotY: facing(wall), pos: [roundM(x), o.recessed ? 0 : o.pos[1], roundM(z)] };
 }
 
-// Xona burchaklari: walls[i] oxiri va walls[i + 1] boshi, ichki burchagi 90 gradus
+// Room corners: end of walls[i] and start of walls[i + 1], inner angle 90 degrees
 export function cornersOf(walls: Wall[]): { p: Vec2; x: 1 | -1; z: 1 | -1 }[] {
   return walls.flatMap((a, i) => {
     const b = walls[(i + 1) % walls.length], nx = a.n[0] + b.n[0], nz = a.n[1] + b.n[1];
@@ -40,7 +40,7 @@ export function inCorner(o: SceneObject, c: { p: Vec2; x: 1 | -1; z: 1 | -1 }): 
   return { ...o, rotY, pos: [roundM(c.p[0] + (c.x * ex) / 2), 0, roundM(c.p[1] + (c.z * ez) / 2)] };
 }
 
-// Orqasi doim devorda turadigan buyumlar
+// Objects whose back is always against a wall
 export const isBacked = (o: SceneObject): boolean => o.kind === 'bench' || o.kind === 'dresser' || o.recessed === true;
 
 export function snapObject(o: SceneObject, walls: Wall[]): SceneObject {
@@ -74,13 +74,13 @@ export function hangLamp(h: Heater, room: Project['room']): Heater {
   return { ...h, rotY: 0, pos: [h.pos[0], roundM(Math.max(0, ceilingOf(room).heightAt(h.pos[0], h.pos[2]) - h.size[1])), h.pos[2]] };
 }
 
-// host ramkasidagi (x, z) joyga, host ga nisbatan yaw burilib
+// to the place (x, z) in the host's frame, rotated by yaw relative to the host
 function put(o: SceneObject, host: SceneObject, x: number, z: number, yaw = 0): SceneObject {
   const [dx, dz] = host.rotY === 90 ? [z, -x] : host.rotY === 180 ? [-x, -z] : host.rotY === 270 ? [-z, x] : [x, z];
   return { ...o, rotY: ((host.rotY + yaw) % 360) as Rot, pos: [roundM(host.pos[0] + dx), 0, roundM(host.pos[2] + dz)] };
 }
 
-// Stul stol atrofiga: avval uzun tomonlari, keyin boshlari; o'rindig'i stol tagiga tuckM kiradi
+// Chair around a table: long sides first, then the ends; its seat goes tuckM under the table
 export function atTable(project: Project, o: SceneObject, ok: (o: SceneObject) => boolean): SceneObject | null {
   const { tuckM, pitchM } = editor.chairAt;
   for (const table of project.objects) {

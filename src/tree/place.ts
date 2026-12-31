@@ -17,13 +17,13 @@ function hullOf(points: Vec2[]): Vec2[] {
   return [...half(list), ...half([...list].reverse())];
 }
 
-// Daraxt uydan tashqarida turadi: toji devorga gapM dan yaqin kelmaydi (uy = burchaklarining qavariq qobig'i), devordan farM dan uzoqlashmaydi
+// The tree stands outside the house: its crown stays at least gapM from the wall (house = convex hull of its corners) and at most farM away
 export function placeTree(project: Project, o: SceneObject): SceneObject {
   const points = [...shapeToPoints(project.room.shape), ...annexPlans(project).filter((p) => p.annex.place === 'side').flatMap((p) => p.walls.map((w) => w.a))], hull = hullOf(points), box = boundsOf(points), size = treeSize(o.size[1]), crown = crownOf({ ...o, size }, 7);
   const off: Vec2 = [crown.center[0] - o.pos[0], crown.center[2] - o.pos[2]], pad = project.room.wallThickness + cfg.gapM, far = project.room.wallThickness + cfg.farM;
   let x = clamp(o.pos[0], [box.minX - far, box.maxX + far]), z = clamp(o.pos[2], [box.minZ - far, box.maxZ + far]), best: { push: number; n: Vec2 } | null = null;
   hull.forEach((a, i) => {
-    const b = hull[(i + 1) % hull.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n: Vec2 = [(b[1] - a[1]) / len, -(b[0] - a[0]) / len]; // tashqariga
+    const b = hull[(i + 1) % hull.length], len = Math.hypot(b[0] - a[0], b[1] - a[1]), n: Vec2 = [(b[1] - a[1]) / len, -(b[0] - a[0]) / len]; // outwards
     const toward = Math.max(cfg.trunkM, Math.hypot(crown.radii[0] * n[0], crown.radii[2] * n[1]) - off[0] * n[0] - off[1] * n[1]), push = pad + toward - ((x - a[0]) * n[0] + (z - a[1]) * n[1]);
     if (!best || push < best.push) best = { push, n };
   });
@@ -33,7 +33,7 @@ export function placeTree(project: Project, o: SceneObject): SceneObject {
   return { ...o, size, pos: [up(x, n[0]), groundY(project), up(z, n[1])] };
 }
 
-// Yangi daraxt: quyoshga eng ko'p qaragan deraza (bo'lmasa devor) oldida, tojining soyasi shu joyga tushadigan tomonda; quyosh botgan bo'lsa kunning issiq soati olinadi
+// New tree: in front of the window (or wall) that gets the most sun, on the side where its crown casts the shade there; after sunset the hot hour of the day is used
 export function newTree(project: Project, id: string): SceneObject {
   const now = sunOf(project.env), sun = now.elevationDeg > cfg.minSunDeg ? now : sunOf({ ...project.env, hour: cfg.hotHour }), walls = wallsOf(shapeToPoints(project.room.shape)), draft: SceneObject = { id, kind: 'tree', catalogId: 'tree', pos: [0, 0, 0], rotY: 0, size: treeSize(M.heightM) };
   const spots = [...project.openings.filter((o) => o.kind === 'window').map((o) => ({ wall: walls[o.wall], at: o.offset + o.width / 2, y: o.sill + o.height / 2, gain: 1 })), ...walls.map((wall) => ({ wall, at: wall.length / 2, y: project.room.height / 2, gain: 0 }))];

@@ -3,6 +3,8 @@ import { notices } from './notices';
 export const uz: Record<string, string> = {
   ...notices,
   'app.title': 'AirFlow 3D',
+  'lang.label': 'Language · Язык · Til', 'lang.en': 'English', 'lang.ru': 'Русский', 'lang.uz': 'O‘zbekcha',
+  'file.report': 'airflow-hisobot.csv', 'file.image': 'airflow-skrinshot.png', 'file.project': 'xona.airflow', 'unit.s': 's', 'unit.min': 'min',
   'app.viewport': 'Ko‘rish oynasi',
   'action.close': 'Yopish',
   'action.remove': 'O‘chirish',

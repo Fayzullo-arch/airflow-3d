@@ -4,7 +4,7 @@ import { KIND } from '../core/reference';
 import { HEAD } from '../lbm/shaders';
 import { Q, WT } from '../lbmProbe';
 
-// Odam surilsa hisob davom etadi: faqat holati almashgan kataklar to'g'rilanadi. Ro'yxat [katak, manba]: ochilgan katak eng yaqin havo katagidan, to'silgan katak o'zidan (manba = o'zi) to'ladi
+// When a person moves the calculation goes on: only cells whose state changed are corrected. List of [cell, source]: an opened cell is filled from the nearest air cell, a covered one from itself (source = itself)
 const still = (p: Project): string => JSON.stringify({ ...p, env: null, objects: p.objects.filter((o) => !isPerson(o)) });
 export const onlyPeople = (a: Project, b: Project): boolean => a === b || still(a) === still(b);
 
@@ -31,7 +31,7 @@ export function fillList([nx, ny]: readonly number[], from: Uint32Array, to: Uin
   return Uint32Array.from(out);
 }
 
-// CPU etalon; h = f - w: bosim qo'shimchasi manbadan olinadi, tezlik 0
+// CPU reference; h = f - w: the pressure part comes from the source, velocity 0
 export function fillState(s: { h: Float32Array; t: Float32Array; macro: Float32Array; dust: Float32Array }, list: Uint32Array): void {
   const n = s.t.length;
   for (let k = 0; k < list.length; k += 2) {
@@ -48,12 +48,12 @@ export function fillState(s: { h: Float32Array; t: Float32Array; macro: Float32A
 
 export const fillWgsl = (half: boolean): string => `${half ? 'enable f16;\nalias HF = f16;' : 'alias HF = f32;'}
 ${HEAD}
-@group(0) @binding(1) var<storage, read> list: array<vec2u>; // katak, manba
-@group(0) @binding(2) var<storage, read_write> t0: array<f32>; // joriy harorat, C
+@group(0) @binding(1) var<storage, read> list: array<vec2u>; // cell, source
+@group(0) @binding(2) var<storage, read_write> t0: array<f32>; // current temperature, C
 @group(0) @binding(3) var<storage, read_write> t1: array<f32>;
 @group(0) @binding(4) var<storage, read_write> mac: array<vec4f>;
 @group(0) @binding(5) var<storage, read_write> h: array<HF>;
-@group(0) @binding(6) var<storage, read_write> c0: array<vec2f>; // joriy chang, mkg/m3
+@group(0) @binding(6) var<storage, read_write> c0: array<vec2f>; // current dust, ug/m3
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) g: vec3u) {
   if (g.x >= arrayLength(&list)) { return; }

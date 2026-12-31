@@ -15,7 +15,7 @@ interface Part { name: 'trunk' | 'branch' | 'leaf'; verts: number; tris: number;
 interface Head { low: [number, number, number]; scale: number; parts: Part[] }
 export interface TreeView { sync(project: Project, running: boolean, eco: boolean): void }
 
-// Shamol: tana kvadratik egiladi (bosim U^2), shoxlar o'z fazasida, barglar bandidan uchiga qarab titraydi. wind = (yo'nalish x, z, tezlik m/s, bo'y m), siljishlar metrda
+// Wind: the trunk bends quadratically (pressure U^2), branches move in their own phase, leaves flutter from stalk to tip. wind = (direction x, z, speed m/s, height m), offsets in meters
 const sway = wgslFn(`fn sway(p: vec3f, flutter: f32, phase: f32, wind: vec4f, amp: vec4f, time: f32) -> vec3f {
   let h = clamp(p.y / wind.w, 0.0, 1.0);
   let along = vec3f(wind.x, 0.0, wind.y);
@@ -136,7 +136,7 @@ export function createTree(view: Host): TreeView {
       if (last && last[0] === project && last[1] === running && last[2] === eco) return;
       const fresh = last?.[0] !== project || last[2] !== eco;
       last = [project, running, eco];
-      if (!loading && treeOf(project)) void load().catch((error: unknown) => console.warn('daraxt yuklanmadi', error));
+      if (!loading && treeOf(project)) void load().catch((error: unknown) => console.warn('tree not loaded', error));
       if (fresh) { dress(project, running, eco); view.invalidate(); } else apply(running);
     },
   };

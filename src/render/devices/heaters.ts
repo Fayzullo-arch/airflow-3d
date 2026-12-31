@@ -34,7 +34,7 @@ function oilRadiator([w, h, d]: Vec3, on: boolean): Group {
   return group;
 }
 
-// Seksiyali suv radiatori: old va orqa tomoni bir xil; termostat boshchasi yoqiqda qizil, o'chiqda kulrang
+// Sectional water radiator: front and back are the same; the thermostat knob is red when on, gray when off
 function sectional([w, h, d]: Vec3, on: boolean): Group {
   const group = new Group(), white = matte(COLOR.white, 0.35, 0.1), n = Math.max(3, Math.round((w - 0.06) / look.sectionM)), span = w - 0.06, pitch = span / n, pipe = Math.min(0.016, d * 0.18), drop = editor.radiatorY;
   for (let k = 0; k < n; k++) {

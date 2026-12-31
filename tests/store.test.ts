@@ -10,7 +10,7 @@ function memory() {
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe('store', () => {
-  it('yaroqsiz o‘zgarish rad etiladi va xabar chiqadi', () => {
+  it('an invalid change is rejected and gives a message', () => {
     const { bridge } = createStore();
     const before = bridge.getState().project;
     bridge.actions.setShape({ kind: 'rect', w: 10, d: 6 });
@@ -21,7 +21,7 @@ describe('store', () => {
     expect(bridge.getState().canUndo).toBe(false);
   });
 
-  it('undo/redo 50 qadam', () => {
+  it('undo/redo 50 steps', () => {
     const { bridge } = createStore();
     const a = bridge.actions;
     for (let i = 1; i <= 60; i++) a.setShape({ kind: 'rect', w: 3 + i * 0.01, d: 5 });
@@ -37,7 +37,7 @@ describe('store', () => {
     expect(bridge.getState().canRedo).toBe(false);
   });
 
-  it('surish bitta undo qadami', () => {
+  it('dragging is one undo step', () => {
     const store = createStore();
     const a = store.bridge.actions;
     a.addObject('box');
@@ -53,7 +53,7 @@ describe('store', () => {
     expect(store.bridge.getState().project.objects).toEqual([]);
   });
 
-  it('L xona, deraza, eshik, radiator, divan; shakl almashsa sig‘magan ochilish o‘chadi', () => {
+  it('L-shaped room, window, door, radiator, sofa; an opening that no longer fits is removed when the shape changes', () => {
     const { bridge } = createStore();
     const a = bridge.actions;
     a.setShapeKind('L');
@@ -77,7 +77,7 @@ describe('store', () => {
     expect(bridge.getState().project.room.shape.kind).toBe('L');
   });
 
-  it('xona kichraysa ochilish devordan chiqmaydi (rad)', () => {
+  it('an opening does not leave the wall when the room shrinks (rejected)', () => {
     const { bridge } = createStore();
     const a = bridge.actions;
     a.addOpening('window');
@@ -91,7 +91,7 @@ describe('store', () => {
     expect(bridge.getState().project.openings[0].offset).toBe(3.8);
   });
 
-  it('radiator eng yaqin devorga yopishadi; to‘qnashuvda oldingi joy qoladi', () => {
+  it('a radiator snaps to the nearest wall; on a collision it stays where it was', () => {
     const { bridge } = createStore();
     const a = bridge.actions;
     a.addHeater('radiator');
@@ -106,7 +106,7 @@ describe('store', () => {
     expect(bridge.getState().notice?.code).toBe('collision');
   });
 
-  it('plintusli isitish butun perimetrga, eshikni tashlab; issiq pol xonaga yoyiladi', () => {
+  it('baseboard heating runs around the whole room except the door; a heated floor spreads over the room', () => {
     const { bridge } = createStore();
     const a = bridge.actions, base = () => bridge.getState().project.heaters.filter((h) => h.catalogId === 'baseboard');
     const sum = (key: 'powerW' | 'len') => base().reduce((s, h) => s + (key === 'len' ? h.size[0] : h.powerW), 0);
@@ -151,7 +151,7 @@ describe('store', () => {
     expect(f.powerW).toBe(Math.round((600 * 3.46 * 4.96) / 4));
   });
 
-  it('vaqt masshtabi: sek da soat = hisob vaqti, kun da prognoz; tezlik va grafik shu soatda', () => {
+  it('time scale: in sec the clock = simulated time, in day it is a forecast; speed and chart follow this clock', () => {
     let now = 0;
     const store = createStore({ now: () => now }), a = store.bridge.actions, s = () => store.bridge.getState();
     store.setStats({ state: 'running', step: 1, simTimeS: 1 }, true);
@@ -186,7 +186,7 @@ describe('store', () => {
     expect([s().clockS, s().history.length]).toEqual([0, 0]);
   });
 
-  it('saqlash/ochish aynan tiklaydi; avtosaqlash va tiklash', async () => {
+  it('save/open restores exactly; autosave and restore', async () => {
     let file = '';
     const files: FileIo = { save: async (_name, text) => { file = text; }, open: async () => file };
     const storage = memory();
@@ -221,8 +221,8 @@ describe('store', () => {
   });
 });
 
-describe('NaN dan tiklash', () => {
-  it('vaqt orqaga qaytsa grafik nuqtalari kesiladi', () => {
+describe('recovery from NaN', () => {
+  it('chart points are cut when the time goes back', () => {
     const store = createStore();
     [1, 2, 3].forEach((t) => store.setStats({ step: t, simTimeS: t, meanTempC: 20, meanPm25: 10 }, true));
     store.setStats({ step: 4, simTimeS: 1.5 });
@@ -230,8 +230,8 @@ describe('NaN dan tiklash', () => {
   });
 });
 
-describe('avto sifat', () => {
-  it('yaqinda oshadi, uzoqda pasayadi, oraliqda o‘zgarmaydi (gisterezis)', async () => {
+describe('automatic quality', () => {
+  it('goes up nearby, down far away, stays in between (hysteresis)', async () => {
     const { pickQuality } = await import('../src/app/autoQuality');
     expect(pickQuality(113, 'medium', 'high')).toBe('medium');
     expect(pickQuality(300, 'medium', 'high')).toBe('high');
@@ -242,13 +242,13 @@ describe('avto sifat', () => {
     expect(pickQuality(1000, 'low', 'medium')).toBe('medium');
     expect(pickQuality(500, 'high', 'medium')).toBe('medium');
   });
-  it('Eko va katak byudjeti eng yuqori sifatni cheklaydi', async () => {
+  it('Eco and the cell budget limit the highest quality', async () => {
     const { maxQuality } = await import('../src/app/autoQuality');
     expect(maxQuality(100000, 'medium', false)).toBe('high');
     expect(maxQuality(100000, 'medium', true)).toBe('medium');
     expect(maxQuality(60000, 'low', false)).toBe('low');
   });
-  it('tez boshlash: prognozda avval past sifat, barqarorlashsa yoki vaqt tugasa tanlangan sifat', async () => {
+  it('quick start: in a forecast low quality first, the chosen quality once settled or after the time runs out', async () => {
     const { createWarmStart } = await import('../src/app/autoQuality');
     const base = createStore().bridge.getState();
     const at = (state: typeof base.stats.state, simTimeS: number, timeScale: typeof base.settings.timeScale = 'day', quality: typeof base.settings.quality = 'medium') =>
@@ -270,7 +270,7 @@ describe('avto sifat', () => {
     expect(high.quality(at('running', 10, 'sec', 'high'))).toBe('high');
     expect(resumed.quality(at('running', 500))).toBe('medium');
   });
-  it('juda yuqori sifat: hajm <= 90 m3 va Eko siz; aks holda yuqori sifat + xabar', () => {
+  it('ultra quality: volume <= 90 m3 and no Eco; otherwise high quality + a message', () => {
     const { bridge } = createStore(), a = bridge.actions;
     a.setQuality('ultra');
     expect(bridge.getState().settings).toMatchObject({ quality: 'ultra', autoQuality: false });
@@ -287,7 +287,7 @@ describe('avto sifat', () => {
     expect(bridge.getState().settings.quality).toBe('high');
     expect(bridge.getState().notice).toMatchObject({ code: 'ultraTooBig', params: { max: 90, volume: 95 } });
   });
-  it('tez boshlash juda yuqori sifatda: hamma rejimda past -> yuqori -> 2 sm', async () => {
+  it('quick start at ultra quality: low -> high -> 2 cm in every mode', async () => {
     const { createWarmStart } = await import('../src/app/autoQuality');
     const base = createStore().bridge.getState(), warm = createWarmStart();
     const at = (state: typeof base.stats.state, simTimeS: number) => ({ ...base, settings: { ...base.settings, timeScale: 'sec' as const, quality: 'ultra' as const }, stats: { ...base.stats, state, simTimeS } });

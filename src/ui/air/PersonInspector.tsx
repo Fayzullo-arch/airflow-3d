@@ -25,7 +25,7 @@ export function PersonInspector({ object }: { object: SceneObject }) {
       </div>
       <div className="air-person"><b>{t('person.air')}</b><AirChip air={air} />{air ? <span className="comfort-detail">{breathText(air)}</span> : null}</div>
       <p className="readout">{host ? t('person.on', { host: t(`object.${host.kind}`) }) : t(pose === 'stand' ? 'person.free' : pose === 'sit' ? 'person.chair' : 'person.mat')}</p>
-      <p className="readout">{t('person.gives', { heat: heatW[pose], co2: String(co2Lh[pose]).replace('.', ',') })}</p>
+      <p className="readout">{t('person.gives', { heat: heatW[pose], co2: co2Lh[pose] })}</p>
       <Vec3Field prefix="pos" value={object.pos} range={POSITION_RANGE} onChange={(pos) => updateObject(id, { pos })} />
       {host ? null : <RotField value={object.rotY} onChange={(rotY) => updateObject(id, { rotY })} />}
     </InspectorFrame>

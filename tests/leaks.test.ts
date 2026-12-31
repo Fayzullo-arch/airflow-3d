@@ -18,8 +18,8 @@ const make = (thickness: number, outC: number, openings: Opening[] = [], objects
 };
 const vent: Project['objects'][number] = { id: 'v', kind: 'vent', pos: [1.6, 2.66, 1.6], rotY: 0, size: [0.12, 0.04, 0.12], mount: 'ceiling' };
 
-describe('tirqishlar', () => {
-  it('devor yupqalashgan sari yoriq ko‘payadi, eskilari joyida qoladi; 0,5 m da yo‘q', () => {
+describe('gaps', () => {
+  it('cracks multiply as a wall gets thinner, old ones stay in place; none at 0.5 m', () => {
     const list = [0.5, 0.4, 0.3, 0.2, 0.1].map((d) => wallCracks(make(d, 0)));
     expect(list[0]).toHaveLength(0);
     for (let k = 1; k < list.length; k++) expect(list[k].length).toBeGreaterThan(list[k - 1].length);
@@ -27,7 +27,7 @@ describe('tirqishlar', () => {
     expect(crackShare(0.1)).toBeCloseTo(3e-4, 12);
     expect([crackShare(0.5), crackShare(0.6)]).toEqual([0, 0]);
   });
-  it('deraza: kamera ko‘paygan sari choki torayadi va U kamayadi, 5 kamera germetik; qalin eshik issiqroq', () => {
+  it('window: the joint and U get smaller with more chambers, 5 chambers are airtight; a thick door is warmer', () => {
     const joints = ([1, 2, 3, 4, 5] as const).map((k) => jointM2(win(k))), us = ([1, 2, 3, 4, 5] as const).map((k) => openingU(win(k)));
     for (let k = 1; k < 5; k++) { expect(joints[k]).toBeLessThan(joints[k - 1]); expect(us[k]).toBeLessThan(us[k - 1]); }
     expect(joints[4]).toBe(0);
@@ -36,7 +36,7 @@ describe('tirqishlar', () => {
     const door = (depthM: number): Opening => ({ ...win(3), kind: 'door', depthM });
     expect(openingU(door(0.08))).toBeLessThan(openingU(door(0.04)));
   });
-  it('sovuqda pastdan kiradi, tepadan chiqadi, yig‘indisi 0; harorat teng va shamolsiz bo‘lsa oqim yo‘q', () => {
+  it('in the cold air enters below and leaves above, the sum is 0; no flow with equal temperature and no wind', () => {
     const p = make(0.15, -10, [win(1)]), net = ventNet(p, 4), flow = ventFlow(net, 20), { leaks } = leaksOf(p);
     leaks.forEach((l, k) => { if (l.y < 0.7) expect(flow.leaks[k]).toBeGreaterThan(0); if (l.y > 2) expect(flow.leaks[k]).toBeLessThan(0); });
     expect(Math.abs(flow.leaks.reduce((s, q) => s + q, 0))).toBeLessThan(1e-9);
@@ -47,7 +47,7 @@ describe('tirqishlar', () => {
     const thin = airSummary(make(0.1, -10), 20).walls, thick = airSummary(make(0.35, -10), 20).walls;
     expect(thin).toBeGreaterThan(3 * thick);
   });
-  it('to‘rda: deraza tirqishi faqat ramka chetida, yoriq kataklari xonaga qaragan devorda', () => {
+  it('in the grid: the window gap is only at the frame edge, crack cells are in the wall facing the room', () => {
     const p = make(0.12, -10, [win(2)]);
     for (const dx of [0.16, 0.08]) {
       const grid = voxelize(p, dx), cells = leakCells(grid, p), { flags } = buildRoom(grid, p).setup, { leaks } = leaksOf(p), glass = grid.types.filter((t) => t === CELL.GLASS).length;
@@ -60,7 +60,7 @@ describe('tirqishlar', () => {
       expect(leak.faces.filter((n) => n > 0).length).toBe(leaks.length);
     }
   });
-  it('hisobda massa saqlanadi va sovuq havo tirqish yonida pastga tushadi', () => {
+  it('mass is conserved in the calculation and cold air sinks next to the gap', () => {
     const p = make(0.12, -10, [win(1)], [vent], 3), grid = voxelize(p, 0.16), { setup, achInf } = buildRoom(grid, p), state = createState(setup), n = setup.flags.length;
     expect(achInf).toBeGreaterThan(0.2);
     cpuStep(setup, state, 120);
@@ -70,7 +70,7 @@ describe('tirqishlar', () => {
     expect(Math.abs(mass) / n).toBeLessThan(1e-5);
     expect(cold).toBeLessThan(19);
   });
-  it('teshik cherdakka: sovuqda tortadi, germetik xonada to‘xtaydi, yozda teskari; o‘chiq vozduhavod ham tortadi', () => {
+  it('opening to the attic: draws in the cold, stops in an airtight room, reversed in summer; a hood that is off draws too', () => {
     const out = (p: Project) => airSummary(p, 20).vent ?? NaN;
     expect(out(make(0.15, -10, [win(1)], [vent]))).toBeGreaterThan(15);
     expect(out(make(0.15, 5, [win(1)], [vent]))).toBeLessThan(out(make(0.15, -10, [win(1)], [vent])));
@@ -86,7 +86,7 @@ describe('tirqishlar', () => {
     if ('error' in on) throw new Error(on.error.code);
     expect([airSummary(on.project, 20).passive, (airSummary(on.project, 20).hood?.flow ?? 0) > 50]).toEqual([null, true]);
   });
-  it('hamma derazani birga o‘zgartirish bitta undo; eshiklarga tegmaydi', () => {
+  it('changing all windows together is one undo; doors are left alone', () => {
     const p = make(0.3, 0, [win(3), win(3, { id: 'w2', wall: 1 }), { ...win(3), id: 'd1', kind: 'door', wall: 2, sill: 0, height: 2.1, width: 0.9, chambers: undefined }]);
     const edit = updateOpenings(p, 'window', { chambers: 5, openPercent: 40, depthM: 0.5 });
     if ('error' in edit) throw new Error(edit.error.code);

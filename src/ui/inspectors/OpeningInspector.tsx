@@ -1,5 +1,5 @@
 import { LIMITS, type Opening } from '../../contracts';
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { InspectorFrame, LENGTH_RANGE, SelectField } from '../controls/fields';
 import { NumberField } from '../controls/NumberField';
 import { useActions, useUiState } from '../hooks';
@@ -14,7 +14,7 @@ export function OpeningInspector({ id }: { id: string }) {
   const { updateOpening, remove } = useActions();
   if (!opening) return null;
   const set = (patch: Partial<Opening>) => updateOpening(id, patch);
-  const wallOptions = walls.map((w, i) => ({ value: i, label: t('opening.wallOption', { n: i + 1, len: w.lengthM.toFixed(2).replace('.', ',') }) }));
+  const wallOptions = walls.map((w, i) => ({ value: i, label: t('opening.wallOption', { n: i + 1, len: dec(w.lengthM, 2) }) }));
   const m = { step: LIMITS.inputStepM, unit: t('unit.m') };
   return (
     <InspectorFrame title={t(`opening.${opening.kind}`)} onRemove={() => remove({ type: 'opening', id })}>

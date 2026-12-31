@@ -1,6 +1,6 @@
 import editor from '../../../config/editor.json';
 import { LIMITS, type CeilingShape, type FloorKind, type Room, type RoomShape, type ShapeKind } from '../../contracts';
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { Card, InspectorFrame, LENGTH_RANGE, SelectField } from '../controls/fields';
 import { NumberField } from '../controls/NumberField';
 import { useActions, useUiState } from '../hooks';
@@ -46,11 +46,11 @@ export function RoomInspector() {
         ))}
         <NumberField label={t('room.height')} value={room.height} range={LIMITS.heightM} step={LIMITS.inputStepM} unit={t('unit.m')} onChange={(height) => updateRoom({ height })} />
         <p className="readout" aria-live="polite">
-          {t('room.area', { area: area.toFixed(2).replace('.', ','), min: LIMITS.areaM2[0], max: LIMITS.areaM2[1] })}
+          {t('room.area', { area: dec(area, 2), min: LIMITS.areaM2[0], max: LIMITS.areaM2[1] })}
         </p>
       </Card>
       <Card id="room.walls" title={t('card.walls')} icon="wall">
-        <p className="readout">{t('room.walls', { list: walls.map((w) => w.lengthM.toFixed(2).replace('.', ',')).join(' · ') })}</p>
+        <p className="readout">{t('room.walls', { list: walls.map((w) => dec(w.lengthM, 2)).join(' · ') })}</p>
         <SelectField
           label={t('room.material')} value={room.wallMaterial} options={MATERIALS.map((m) => ({ value: m, label: t(`material.${m}`) }))}
           onChange={(wallMaterial) => updateRoom({ wallMaterial })}
@@ -87,7 +87,7 @@ export function RoomInspector() {
             ))}
           </div>
         ) : null}
-        <p className="readout">{t('ceiling.peak', { peak: peak.toFixed(2).replace('.', ','), max: LIMITS.heightM[1] })}</p>
+        <p className="readout">{t('ceiling.peak', { peak: dec(peak, 2), max: LIMITS.heightM[1] })}</p>
         <div className="field">
           <label htmlFor="ceiling-color">{t('ceiling.color')}</label>
           <div className="swatches" role="group" aria-label={t('ceiling.color')}>

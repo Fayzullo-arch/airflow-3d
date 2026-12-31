@@ -5,17 +5,17 @@ import { H_RAD, KIND, SURF_STRIDE, type SimSetup, type Surface } from '../core/r
 
 const { materials: mat, walls: cfg } = physics;
 export type Wall = NonNullable<Surface['wall']>;
-// depth (m), rhoC (J/(m3 K)), r = qalinlik / lambda (m2 K / W), back = tashqi yuza qarshiligi; 0 - orqasi issiqlik o'tkazmaydi
+// depth (m), rhoC (J/(m3 K)), r = thickness / lambda (m2 K / W), back = resistance of the outer surface; 0 - the back does not conduct heat
 export interface Slab { depth: number; rhoC: number; r: number; back: number }
 
 export function slabOf(s: Slab, stepS: number, tOut: number): Wall {
-  const lambda = s.depth / s.r, skin = Math.sqrt((lambda / s.rhoC) * cfg.layerS); // issiqlik layerS sekundda kiradigan chuqurlik
+  const lambda = s.depth / s.r, skin = Math.sqrt((lambda / s.rhoC) * cfg.layerS); // depth the heat reaches in layerS seconds
   const d1 = Math.min(skin, cfg.layerShare[0] * s.depth), d2 = Math.min(cfg.layerRatio * skin, cfg.layerShare[1] * s.depth), d3 = s.depth - d1 - d2;
   const c = [d1, d2, d3].map((d) => stepS / (s.rhoC * d)), cap = (k: number, i: number) => Math.min(k, cfg.maxCourant / Math.max(c[i], c[i + 1]));
   return { c, k: [cap(lambda / (d1 + d2 / 2), 0), cap((2 * lambda) / (d2 + d3), 1), s.back > 0 ? 1 / (d3 / 2 / lambda + s.back) : 0], tOut };
 }
 
-export interface Slabs { wall: Wall; ground: Wall; panel: Wall; textile: Wall; shared: Wall; deck: Wall; opening(o: Opening, inside?: boolean): Wall } // shared, deck, inside: narigi tomonida ham xona (qo'shni xona devori, qavatlararo plita, ichki eshik)
+export interface Slabs { wall: Wall; ground: Wall; panel: Wall; textile: Wall; shared: Wall; deck: Wall; opening(o: Opening, inside?: boolean): Wall } // shared, deck, inside: there is a room on the other side too (wall of a neighboring room, slab between storeys, inner door)
 export function slabsOf({ room, env }: Project, stepS: number): Slabs {
   const { rhoC } = cfg, tOut = env.outdoorTempC, make = (depth: number, heat: number, r: number, back = 0) => slabOf({ depth, rhoC: heat, r, back }, stepS, tOut);
   return {
@@ -35,14 +35,14 @@ export function slabsOf({ room, env }: Project, stepS: number): Slabs {
 
 const through = ({ k }: Wall): number => (k[2] > 0 ? 1 / (1 / k[0] + 1 / k[1] + 1 / k[2]) : 0);
 
-// Boshlang'ich holat: xona uzoq vaqt tIn da ushlab turilgan (barqaror, ISO 6946 dagidek nurlanish harorati ham tIn): (h_c + h_r)(tIn - T_s) = K (T_s - T_tashqi)
+// Initial state: the room has been kept at tIn for a long time (steady, the radiation temperature is tIn too, as in ISO 6946): (h_c + h_r)(tIn - T_s) = K (T_s - T_out)
 export function startWalls(list: Surface[], faces: number[], tIn: number): { start: Float32Array; mrt: number } {
   const start = new Float32Array(list.length).fill(tIn), area = list.map((s, i) => (s.wall ? faces[i] ?? 0 : 0)), all = area.reduce((a, b) => a + b, 0), h = cfg.hc.side + H_RAD;
   list.forEach((s, i) => { if (s.wall) start[i] = (h * tIn + through(s.wall) * s.wall.tOut) / (h + through(s.wall)); });
   return { start, mrt: all ? area.reduce((sum, a, i) => sum + a * start[i], 0) / all : tIn };
 }
 
-// Energiya hisobi: airW - havodan sirtlarga, outW - tashqariga (W); storedJ - devor va jihozlarda yig'ilgan
+// Energy balance: airW - from the air to surfaces, outW - to the outside (W); storedJ - stored in walls and furniture
 export function wallBudget(setup: SimSetup, dx: number, t: Float32Array, macro: Float32Array): { airW: number; outW: number; storedJ: number; areaM2: number } {
   const { dims: [nx, ny, nz], flags, surf, walls, dt } = setup, steps = [1, -1, nx, -nx, nx * ny, -nx * ny], stepS = (walls?.every ?? 1) * dt, out = { airW: 0, outW: 0, storedJ: 0, areaM2: 0 };
   for (let i = 0; i < flags.length; i++) {

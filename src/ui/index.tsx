@@ -1,6 +1,7 @@
+import { useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { MountUi } from '../contracts';
-import { t } from '../i18n';
+import { getLang, live, onLang, t } from '../i18n';
 import { AnnexInspector } from './annex/AnnexInspector';
 import { CatalogPanel } from './catalog/CatalogPanel';
 import { TimeSeriesChart } from './charts/TimeSeriesChart';
@@ -44,16 +45,23 @@ registerPanel({ id: 'chart', titleKey: 'panel.chart', side: 'right', order: 3, C
 registerPanel({ id: 'inspector', titleKey: 'panel.inspector', side: 'right', order: 0, Component: Inspector });
 registerPanel({ id: 'dust', titleKey: 'panel.dust', side: 'right', order: 2, Component: DustPanel });
 
+// A new language rebuilds the whole panel tree; the 3D element is only moved into the new host
+function Shell({ viewport }: { viewport: HTMLElement }) {
+  const lang = useSyncExternalStore(onLang, getLang);
+  return <AppShell key={lang} viewport={viewport} />;
+}
+
 export const mountUi: MountUi = (root, bridge) => {
   document.documentElement.dataset.theme = readTheme();
+  const off = live(() => { document.documentElement.lang = getLang(); document.title = t('app.title'); });
   const viewport = document.createElement('div');
   viewport.id = 'viewport';
   viewport.className = 'viewport';
   const reactRoot = createRoot(root);
   reactRoot.render(
     <BridgeContext.Provider value={bridge}>
-      <AppShell viewport={viewport} />
+      <Shell viewport={viewport} />
     </BridgeContext.Provider>,
   );
-  return { viewport, unmount: () => reactRoot.unmount() };
+  return { viewport, unmount: () => { off(); reactRoot.unmount(); } };
 };

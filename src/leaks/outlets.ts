@@ -6,9 +6,9 @@ import { ventFlow, ventNet } from '../solver/fans/vent';
 import { bandOf, leaksOf } from './cracks';
 
 const { liftM, max } = editor.marks.source;
-export interface Outlet { c: Vec3; a: Vec3; b: Vec3 } // chiqish to'rtburchagi: markaz va ikki yarim-tomon vektori, m
+export interface Outlet { c: Vec3; a: Vec3; b: Vec3 } // outlet rectangle: center and two half-side vectors, m
 
-// Zarrachalar tug'iladigan joylar: hozirgi haroratda havo xonaga kirayotgan eshik tagi, deraza choki va yoriqlar
+// Places where particles are born: door gaps, window joints and cracks through which air enters the room at the current temperature
 export function leakOutlets(project: Project): Outlet[] {
   const net = ventNet(project, Infinity), flow = ventFlow(net, project.env.indoorStartC), walls = wallsOf(shapeToPoints(project.room.shape)), { leaks, cracks } = leaksOf(project), height = project.room.height;
   const gaps = net.supply.flatMap((s, k): Outlet[] => {

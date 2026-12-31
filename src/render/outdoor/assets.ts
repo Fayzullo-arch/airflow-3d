@@ -8,7 +8,7 @@ const url = (path: string): string => `${import.meta.env.BASE_URL}assets/${path}
 let drawn: (() => void) | null = null;
 export const onPicture = (done: () => void): void => { drawn = done; };
 
-// Rasm asinxron ochiladi (createImageBitmap): asosiy oqim to'xtamaydi; yuklanguncha materialga ulanmaydi (ready)
+// The picture is decoded asynchronously (createImageBitmap): the main thread does not stop; it is attached to the material only when loaded (ready)
 export function picture(path: string, { srgb = false, repeat = false, mips = true, flip = false }: PictureOptions = {}): Picture {
   const held = cache.get(path);
   if (held) return held;
@@ -24,7 +24,7 @@ export function picture(path: string, { srgb = false, repeat = false, mips = tru
     texture.needsUpdate = true;
     drawn?.();
     return true;
-  }).catch((error: unknown) => { console.warn('rasm yuklanmadi', path, error); cache.delete(path); return false; });
+  }).catch((error: unknown) => { console.warn('picture not loaded', path, error); cache.delete(path); return false; });
   const made = { texture, ready };
   cache.set(path, made);
   return made;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import editor from '../../../config/editor.json';
 import type { Layer } from '../../contracts';
-import { t } from '../../i18n';
+import { LANGS, getLang, setLang, t, type Lang } from '../../i18n';
 import { useActions, useUiState } from '../hooks';
 import { ComfortToggle } from '../comfort/ComfortPanel';
 import { AirToggle } from '../air/AirPanel';
@@ -166,6 +166,18 @@ export function FullBar() {
       </div>
       <Toast />
     </>
+  );
+}
+
+export function LangSelect() {
+  const pick = (next: Lang) => {
+    setLang(next);
+    requestAnimationFrame(() => document.getElementById('lang')?.focus()); // the header was rebuilt: keep the keyboard focus
+  };
+  return (
+    <select id="lang" className="lang-select" aria-label={t('lang.label')} title={t('lang.label')} value={getLang()} onChange={(event) => pick(event.target.value as Lang)}>
+      {LANGS.map((lang) => <option key={lang} value={lang} lang={lang}>{t(`lang.${lang}`)}</option>)}
+    </select>
   );
 }
 

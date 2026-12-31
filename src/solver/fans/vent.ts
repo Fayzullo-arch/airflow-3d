@@ -10,27 +10,27 @@ import { facing, fullEnv } from '../../solar/sun';
 
 const { air, lbm, room: { vent: cfg }, zone: zcfg } = physics;
 
-// Tabiiy tortish tarmog'i: bitta tugun (xona bosimi, pol sathida), unga eshik tagi tirqishlari, deraza choklari va devor yoriqlari, ochiq deraza / eshiklar, cherdak / tom quvurlari ulangan.
-// Hamma bosimlar p / rho ko'rinishida (m2/s2): shamol Cp v^2 / 2; y balandlikdagi teshikda qo'shimcha -g y (T_ich - T_tashqi) / T_tashqi (pastdan sovuq kiradi, tepadan iliq chiqadi).
-// Qo'shni xona tuguni: ikki qatlam havo (t), base = polining balandligi, half = qatlamlar chegarasi (o'z polidan), outs = uning tashqariga tirqish va derazalari (y o'z polidan)
+// Natural draft network: one node (room pressure at floor level) connected to door gaps, window joints and wall cracks, open windows / doors, attic / roof ducts.
+// All pressures are p / rho (m2/s2): wind Cp v^2 / 2; at an opening at height y an extra -g y (T_in - T_out) / T_out (cold comes in below, warm leaves above).
+// Neighboring room node: two air layers (t), base = height of its floor, half = boundary of the layers (from its own floor), outs = its gaps and windows to the outside (y from its own floor)
 export interface ZoneNode { t: [number, number]; base: number; half: number; outs: { area: number; x: number; y: number }[] }
-export interface ZoneLinks { node: ZoneNode; links: { area: number; y: number; gap: number }[] } // y bizning poldan; gap: supply dagi raqami, -1 = ochiq eshik, deraza yoki zina tuynugi
-export interface Supply { zone?: number; opening: number; n: [number, number, number]; t: number; outside: boolean; area: number; x: number; level: number } // area: tirqish yuzasi, m2; x: tashqi bosim; level: qo'shni xonaning neytral sathi, m (uning bosimi shu balandlikda tashqariniki bilan teng)
-export interface Duct { a: number; rise: number; wind: number; object: number; hood: boolean } // a = A / sqrt(zeta), m2; rise = pol sathidan og'zigacha, m; hood: o'chiq turgan vozduhavod
+export interface ZoneLinks { node: ZoneNode; links: { area: number; y: number; gap: number }[] } // y from our floor; gap: number in supply, -1 = open door, window or stair hole
+export interface Supply { zone?: number; opening: number; n: [number, number, number]; t: number; outside: boolean; area: number; x: number; level: number } // area: gap area, m2; x: outer pressure; level: neutral level of the neighboring room, m (its pressure equals the outside at this height)
+export interface Duct { a: number; rise: number; wind: number; object: number; hood: boolean } // a = A / sqrt(zeta), m2; rise = from the floor to its mouth, m; hood: a range hood that is off
 export interface VentNet {
   supply: Supply[]; ducts: Duct[];
   leaks: { area: number; x: number; y: number }[];
-  ports: { area: number; x: number; y: number }[]; // ochiq deraza / eshik
+  ports: { area: number; x: number; y: number }[]; // open window / door
   tOut: number; tDesign: number; zones: ZoneLinks[];
-  hood: number; // vozduhavod majburiy sarfi, m3/s
+  hood: number; // forced flow of the range hood, m3/s
 }
 
-// Har devordagi shamol bosimi p / rho, m2/s2
+// Wind pressure on each wall, p / rho, m2/s2
 export function wallHeads(project: Project): number[] {
   const env = fullEnv(project.env), head = (env.windSpeed * env.windSpeed) / 2, from = ((env.windDirDeg - env.northDeg) * Math.PI) / 180, wind: [number, number, number] = [Math.sin(from), 0, -Math.cos(from)];
   return wallsOf(shapeToPoints(project.room.shape)).map((wall) => { if (isShared(project, wall.index)) return 0; const cos = facing(wall, wind); return head * cos * (cos > 0 ? cfg.cpWindward : -cfg.cpLeeward); });
 }
-// Ochiq qismlar uchun 3D oqimga ham shu qo'yiladi va |p / rho| <= portCapMs^2 / 2 bilan cheklanadi
+// The same is applied to the 3D flow at open parts, limited by |p / rho| <= portCapMs^2 / 2
 export function windHeads(project: Project): { raw: number[]; capped: number[] } {
   const heads = wallHeads(project), cap = (cfg.portCapMs * cfg.portCapMs) / 2, raw = project.openings.map((o) => heads[o.wall] ?? 0);
   return { raw, capped: raw.map((x) => Math.min(cap, Math.max(-cap, x))) };
@@ -51,7 +51,7 @@ const linksOf = (project: Project, nodes: ZoneNode[], supply: Supply[]): ZoneLin
 });
 
 export function ventNet(project: Project, maxDoors: number, nodes = nodesOf(project)): VentNet {
-  const walls = wallsOf(shapeToPoints(project.room.shape)), env = fullEnv(project.env), roof = ((env.windSpeed * env.windSpeed) / 2) * cfg.cpRoof, storey = isAbove(project) ? storeyM(project) : 0, // quvur ustki qavatdan ham o'tadi
+  const walls = wallsOf(shapeToPoints(project.room.shape)), env = fullEnv(project.env), roof = ((env.windSpeed * env.windSpeed) / 2) * cfg.cpRoof, storey = isAbove(project) ? storeyM(project) : 0, // the duct passes the upper storey too
      heads = windHeads(project), byWall = wallHeads(project);
   const supply = project.openings.flatMap((o, opening): Supply[] => {
     const wall = walls[o.wall], outside = o.gapFrom === 'outside', gap = (o.gapCm ?? 0) / 100;
@@ -77,16 +77,16 @@ export function ventNet(project: Project, maxDoors: number, nodes = nodesOf(proj
   };
 }
 
-export interface NetFlow { ducts: number[]; gaps: number[]; leaks: number[]; hood: number; links: number[][]; zoneP: number[] } // links: qo'shni xonadan bizga, har ulanish bo'yicha; zoneP: uning qatlamlar chegarasidagi bosimi
-export interface Active { ducts?: boolean[]; gaps?: boolean[]; leaks?: boolean[] } // to'rda katagi bo'lmagan element tarmoqqa kirmaydi
+export interface NetFlow { ducts: number[]; gaps: number[]; leaks: number[]; hood: number; links: number[][]; zoneP: number[] } // links: from the neighboring room to us, for each link; zoneP: its pressure at the boundary of the layers
+export interface Active { ducts?: boolean[]; gaps?: boolean[]; leaks?: boolean[] } // an element without a cell in the grid does not enter the network
 
-// Har element: Q = c sign(x_tashqi - x) sqrt(2 |x_tashqi - x|), c = Cd A (tirqish, deraza) yoki A / sqrt(zeta) (quvur); sum Q = 0 dan x biseksiya bilan. Natija xonaga kirish musbat.
-// want > 0 (vozduhavod, m3/s): sum Q = want; xona siyraklanishi hoodMaxPa dan oshmaydi, yetmasa sarf kamayadi (hood)
+// Each element: Q = c sign(x_out - x) sqrt(2 |x_out - x|), c = Cd A (gap, window) or A / sqrt(zeta) (duct); x from sum Q = 0 by bisection. The result is positive into the room.
+// want > 0 (range hood, m3/s): sum Q = want; the room underpressure does not exceed hoodMaxPa, otherwise the flow is reduced (hood)
 const sharp = (x: number) => Math.sign(x) * Math.sqrt(2 * Math.abs(x));
-// Qo'shni xona: ichki bosimi shunday topiladiki, tashqaridan kirgan havo = bizga o'tgan havo; tail(x) = bizning pol sathidagi bosim x bo'lganda har ulanishdagi sarf; stack = xonamizdagi ustun bosimi, 3D hisobdagidek (beta)
+// Neighboring room: its pressure is found so that air from outside = air passed to us; tail(x) = flow in each link when the pressure at our floor level is x; stack = column pressure in our room, as in the 3D calculation (beta)
 export const slopeOf = (node: ZoneNode, tOut: number, layer: 0 | 1): number => air.g * air.beta * (node.t[layer] - tOut);
 function zoneTail({ node, links }: ZoneLinks, tOut: number, stack: number, use: (gap: number) => boolean): { ends: number[]; flows(x: number): number[]; press(x: number): number } {
-  const cd = lbm.portCd, rise = (y: number) => { const d = y - node.half; return slopeOf(node, tOut, d < 0 ? 0 : 1) * d; }; // chegaradagi bosimga nisbatan
+  const cd = lbm.portCd, rise = (y: number) => { const d = y - node.half; return slopeOf(node, tOut, d < 0 ? 0 : 1) * d; }; // relative to the pressure at the boundary
   const outs = node.outs.map((o) => ({ c: cd * o.area, x: o.x - rise(o.y) })), ties = links.map((l) => ({ c: l.gap >= 0 && !use(l.gap) ? 0 : cd * l.area, shift: rise(l.y - node.base) - stack * l.y }));
   const live = outs.length > 0 && ties.some((t) => t.c > 0);
   const press = (x: number): number => {
@@ -104,7 +104,7 @@ export function ventFlow(net: VentNet, tInC: number, want = net.hood, on: Active
   const stack = (air.g * (tInC - net.tOut)) / (net.tOut + air.kelvin), cd = lbm.portCd, use = (list: boolean[] | undefined, k: number) => list?.[k] !== false;
   const ducts = net.ducts.map((d, k) => ({ c: use(on.ducts, k) ? d.a : 0, x: d.wind - stack * d.rise })), gaps = net.supply.map((s, k) => ({ c: use(on.gaps, k) ? cd * s.area : 0, x: s.x - stack * s.level })), leaks = net.leaks.map((l, k) => ({ c: use(on.leaks, k) ? cd * l.area : 0, x: l.x - stack * l.y }));
   const tails = net.zones.map((z) => zoneTail(z, net.tOut, air.g * air.beta * (tInC - net.tOut), (k) => use(on.gaps, k)));
-  gaps.forEach((g, k) => { if (net.supply[k].zone !== undefined) g.c = 0; }); // bu tirqishlar qo'shni xona tuguni orqali hisoblanadi
+  gaps.forEach((g, k) => { if (net.supply[k].zone !== undefined) g.c = 0; }); // these gaps are calculated through the neighboring room node
   const parts = [...ducts, ...gaps, ...leaks, ...net.ports.map((p) => ({ c: cd * p.area, x: p.x - stack * p.y }))].filter((p) => p.c > 0);
   const into = (p: { c: number; x: number }, x: number) => p.c * sharp(p.x - x), total = (x: number) => parts.reduce((sum, p) => sum + into(p, x), 0) + tails.reduce((sum, t) => sum + t.flows(x).reduce((a, b) => a + b, 0), 0), ends = [...parts.map((p) => p.x), ...tails.flatMap((t) => t.ends)];
   let lo = Math.min(...ends), hi = Math.max(...ends);
@@ -118,7 +118,7 @@ export function ventFlow(net: VentNet, tInC: number, want = net.hood, on: Active
 }
 
 const outOf = (net: VentNet, flow: NetFlow, hood: boolean): number | null => (net.ducts.some((d) => d.hood === hood) ? -flow.ducts.reduce((s, q, k) => s + (net.ducts[k].hood === hood ? q : 0), 0) * 3600 : null);
-// Izoh uchun, m3/soat: teshikdan chiqayotgan sarf (manfiy = teskari tortish; teshik bo'lmasa null), vozduhavod, tirqishlardan kirayotgan havo
+// For the note, m3/h: flow leaving through the vent (negative = reverse draft; null if there is no vent), range hood, air coming in through gaps
 export const ventM3h = (project: Project, tInC: number): number | null => { const net = ventNet(project, Infinity, nodesOf(project, tInC)); return outOf(net, ventFlow(net, tInC), false); };
 export function airSummary(project: Project, tInC: number): { vent: number | null; passive: number | null; hood: { want: number; flow: number } | null; windows: number; walls: number } {
   const net = ventNet(project, Infinity, nodesOf(project, tInC)), flow = ventFlow(net, tInC), { leaks } = leaksOf(project), sum = (kind: 'window' | 'wall') => leaks.reduce((s, l, k) => s + (l.kind === kind ? Math.max(0, flow.leaks[k]) : 0), 0) * 3600;

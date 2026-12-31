@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import editor from '../../../config/editor.json';
 import { LIMITS, type Environment } from '../../contracts';
-import { t } from '../../i18n';
+import { dec, t } from '../../i18n';
 import { Card, InspectorFrame, SelectField } from '../controls/fields';
 import { HelpTip } from '../controls/HelpTip';
 import { NumberField } from '../controls/NumberField';
@@ -51,7 +51,7 @@ export function EnvInspector() {
       <Card id="env-wind" title={t('env.card.wind')} icon="wind">
         <NumberField label={t('env.wind')} help={t('help.env.wind')} value={env.windSpeed} range={LIMITS.windSpeed} step={0.5} unit={t('unit.ms')} onChange={(windSpeed) => setEnv({ windSpeed })} />
         <NumberField label={t('env.windDir', { side: side(env.windDirDeg) })} help={t('help.env.windDir')} value={env.windDirDeg} {...deg} onChange={(windDirDeg) => setEnv({ windDirDeg })} />
-        <p className="readout" aria-live="off">{t('env.achNow', { ach: ach.toFixed(2) })}</p>
+        <p className="readout" aria-live="off">{t('env.achNow', { ach: dec(ach, 2) })}</p>
       </Card>
       <Card id="env-dust" title={t('env.card.dust')} icon="dust">
         <div className="presets" role="group" aria-label={t('dust.presets')}>

@@ -5,7 +5,7 @@ import type { Project } from '../../contracts';
 const cfg = editor.lamp;
 export interface LampLights { sync(project: Project): void }
 
-// Chiroqlar sahnada doimiy turadi: har qayta qurishda yangi PointLight yaratilsa hamma material qayta yig'iladi va GPU xotirasi o'sadi
+// The lights stay in the scene: a new PointLight on every rebuild would recompile every material and grow GPU memory
 export function createLampLights(view: { overlay: Group; invalidate(): void }): LampLights {
   const pool: PointLight[] = [];
   let built: Project | null = null;

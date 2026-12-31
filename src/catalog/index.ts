@@ -8,7 +8,7 @@ export function catalogItem(id: string | undefined): CatalogItem | undefined {
   return id ? catalog.find((item) => item.id === id) : undefined;
 }
 
-// Deraza qalinligi -> profil: qalinlashgan sari kameralar ko'payadi, choki torayadi (oxirgi pog'ona = germetik)
+// Window depth -> profile: the deeper it is, the more chambers and the narrower the joint (last step = airtight)
 export interface WindowProfile { chambers: WindowChambers; glazing: Opening['glazing'] }
 const steps = editor.windowSteps as (WindowProfile & { fromM: number })[], EPS = 1e-6;
 export const windowTightM = steps[steps.length - 1].fromM;

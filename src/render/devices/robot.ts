@@ -8,9 +8,9 @@ const cfg = editor.robot, COLOR = { body: 0x24272c, top: 0x3a3f47, lidar: 0x1517
 
 export interface Cleaner {
   group: Group;
-  setSpots(xs: Float32Array, zs: Float32Array, kind: Uint8Array): void; // kind: 0 tozalanmaydi, 1 pol (robot), 2 mebel usti (qo'lda)
-  tick(on: boolean, clockS: number, everyS: number, scaleS: number, blocked: (x: number, z: number) => boolean): boolean; // true = chang yoshi o'zgardi
-  age(q: number, clockS: number): number; // oxirgi tozalashdan beri o'tgan soat vaqti, s
+  setSpots(xs: Float32Array, zs: Float32Array, kind: Uint8Array): void; // kind: 0 not cleaned, 1 floor (robot), 2 top of furniture (by hand)
+  tick(on: boolean, clockS: number, everyS: number, scaleS: number, blocked: (x: number, z: number) => boolean): boolean; // true = the dust age changed
+  age(q: number, clockS: number): number; // clock time since the last cleaning, s
   last(): number | null;
 }
 

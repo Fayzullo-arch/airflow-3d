@@ -1,10 +1,10 @@
-# Poly Haven PBR teksturalari (CC0, 2K) -> public/assets/tex: <nom>-map / -nor / -arm.webp (arm: R soyalanish, G g'adir-budirlik, B metall)
-# "tint" rejimi: rang neytral (o'rtachasi 0,75) qilinadi, rangi materialda beriladi. python scripts/assets-tex.py <yuklangan papka> public/assets/tex
+# Poly Haven PBR textures (CC0, 2K) -> public/assets/tex: <name>-map / -nor / -arm.webp (arm: R occlusion, G roughness, B metalness)
+# "tint" mode: the color is made neutral (mean 0.75) and the material supplies the color. python scripts/assets-tex.py <download folder> public/assets/tex
 import sys, numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 SRC, OUT = sys.argv[1:3]
-# nom: manba, rang o'lchami, qolganlari o'lchami, (maqsad o'rtacha rang sRGB, to'yinganlik, kontrast) yoki None
+# name: source, color size, size of the others, (target mean color sRGB, saturation, contrast) or None
 SETS = {
     'brick': ('red_brick', 2048, 1024, None), 'concrete': ('concrete_wall_008', 2048, 1024, ((.66, .65, .63), .45, 1)), 'drywall': ('beige_wall_001', 1024, 1024, ((.90, .885, .855), .5, 1)),
     'wood': ('wood_planks', 2048, 1024, None), 'laminate': ('laminate_floor_02', 2048, 1024, ((.56, .43, .32), 1, 1.1)), 'marble': ('marble_01', 1024, 1024, ((.87, .855, .825), .35, .9)),

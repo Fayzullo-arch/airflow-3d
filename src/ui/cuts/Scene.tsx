@@ -6,10 +6,10 @@ import { Entry, Grip } from '../dock/parts';
 import { clampTo, parseAmount, useDraft } from '../env/dial';
 import { useUiState } from '../hooks';
 
-// Rasm: chapda tashqari, o'ngda xona; ichki yuz x = inner da qo'zg'almaydi, eni qalinlikka mutanosib (eng yupqasi least, eng qalini span)
+// Picture: outside on the left, room on the right; the inner face stays at x = inner, the width is proportional to the thickness (least at the thinnest, span at the thickest)
 export const INNER = 74, FLOOR = 56;
 const H = 64, FACE = ['M-4 2q4 4.5 8 0', 'M-3.5 3.2h7', 'M-4.5 4q1.1-2.4 2.2 0t2.3 0 2.3 0 2.2 0'], FLAKES = [[7, 8, 0], [14, 20, -1.4], [6, 33, -2.6]];
-export type Level = 0 | 1 | 2; // 0 issiq, 1 o'rtacha, 2 sovuq o'tkazadi
+export type Level = 0 | 1 | 2; // 0 warm, 1 medium, 2 lets the cold through
 export type Part = keyof typeof editor.roomDock.part;
 const RANGE = { window: LIMITS.frameDepthM, door: LIMITS.frameDepthM, wall: LIMITS.wallThicknessM }, UNIT = { window: 'unit.mm', door: 'unit.mm', wall: 'unit.cm' } as const;
 const solid = ([lo, hi]: readonly [number, number]) => ({ w: 112, inner: INNER, least: (56 * lo) / hi, span: 56 });
@@ -51,7 +51,7 @@ export function Stepper({ depth, onHint }: { depth: Depth; onHint(text: string):
   );
 }
 
-// Tashqi havo oqimi: tirqishdan o'tib, xonada pastga quyiladi
+// Outdoor air flow: passes the gap and pours down in the room
 export function Wisp({ from, y, to, thin }: { from: [number, number]; y: number; to: [number, number]; thin?: boolean }) {
   const [x0, y0] = from, [x1, y1] = to, flat = Math.abs(y1 - y) < 1;
   return (

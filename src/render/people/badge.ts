@@ -4,11 +4,11 @@ import type { Vec3 } from '../../contracts';
 
 const cfg = editor.air.badge;
 const W = cfg.widthPx, H = Math.ceil(cfg.fontPx * 1.2 + cfg.smallPx * 1.3 + 1.4 * cfg.padPx);
-export interface Badge { key: string; at: Vec3; title: string; note: string; tone: number } // tone: 0 yaxshi, 1 dim, 2 zararli, -1 hali hisob yo'q
+export interface Badge { key: string; at: Vec3; title: string; note: string; tone: number } // tone: 0 good, 1 stuffy, 2 harmful, -1 not calculated yet
 export interface Badges { group: Group; set(list: Badge[]): void }
 interface Plate { sprite: Sprite; ctx: CanvasRenderingContext2D; map: CanvasTexture; key: string; text: string; w: number; h: number }
 
-// Yozuv W x H varaqning past o'rtasiga chiziladi; qaytaradi: egallagan eni va bo'yi (px)
+// The text is drawn at the bottom center of a W x H sheet; returns the width and height it takes (px)
 function paint(ctx: CanvasRenderingContext2D, { title, note, tone }: Badge): [number, number] {
   const big = `600 ${cfg.fontPx}px system-ui, sans-serif`, small = `${cfg.smallPx}px system-ui, sans-serif`, dot = cfg.fontPx * 0.34, pad = cfg.padPx, color = cfg.tones[tone] ?? cfg.none;
   ctx.clearRect(0, 0, W, H);
@@ -28,11 +28,11 @@ function paint(ctx: CanvasRenderingContext2D, { title, note, tone }: Badge): [nu
 
 export function createBadges(): Badges {
   const group = new Group(), plates: Plate[] = [], ndc = new Vector3(), view = new Vector3(), up = new Vector3(), placed: [number, number, number, number][] = [], unit = cfg.heightK / H;
-  // Ekranda ustma-ust tushgan yozuvlar kamera tepasiga suriladi. Sprite.center emas, matrixWorld: three umumiy shablonda center ni bitta spritedan oladi
+  // Labels that overlap on the screen are pushed towards the top of the camera. matrixWorld, not Sprite.center: three takes center from one sprite in the shared template
   const declutter = (camera: Camera, own: Sprite) => {
     placed.length = 0;
     const p = camera.projectionMatrix.elements;
-    const order = plates.filter((q) => q.sprite.visible).map((q) => ({ ...q, y: ndc.copy(q.sprite.position).project(camera).y })).sort((a, b) => a.y - b.y); // pastdagisi o'z odami ustida qoladi
+    const order = plates.filter((q) => q.sprite.visible).map((q) => ({ ...q, y: ndc.copy(q.sprite.position).project(camera).y })).sort((a, b) => a.y - b.y); // the lowest one stays above its own person
     for (const { sprite, w: pxW, h: pxH } of order) {
       const depth = -view.copy(sprite.position).applyMatrix4(camera.matrixWorldInverse).z;
       ndc.copy(sprite.position).project(camera);
@@ -64,7 +64,7 @@ export function createBadges(): Badges {
   };
   return {
     group,
-    // Varaqlar o'chirilmaydi, yashirilib qayta ishlatiladi: three bir xil materiallarga umumiy bog'lanish tutadi, birinchi rasm o'chsa yangilari chizilmaydi
+    // Sheets are hidden and reused, not deleted: three keeps a shared binding for equal materials, if the first picture is deleted the new ones are not drawn
     set(list) {
       for (const p of plates) if (p.key && !list.some((b) => b.key === p.key)) { p.key = ''; p.sprite.visible = false; }
       for (const badge of list) {

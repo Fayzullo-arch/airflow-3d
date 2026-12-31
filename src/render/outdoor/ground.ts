@@ -7,11 +7,11 @@ import { seasonOf } from '../../tree/crown';
 import { setSkyLight } from '../look/lighting';
 import { forget, hdr, picture } from './assets';
 
-// har teksturaga alohida bo'sh Texture: bir xil bo'lsa three ularni bitta bog'lanishga birlashtiradi
+// a separate empty Texture for each: three would merge equal ones into one binding
 const cfg = editor.outdoor, NAMES = ['winter', 'spring', 'summer', 'autumn'] as const, [TOP, LOW] = cfg.bandDeg;
-export interface Outdoor { group: Group; update(env: FullEnv, sun: Sun, weather: Weather, day: number, warm: number): void; center(x: number, z: number, low: number): void } // low = yer sathi
+export interface Outdoor { group: Group; update(env: FullEnv, sun: Sun, weather: Weather, day: number, warm: number): void; center(x: number, z: number, low: number): void } // low = ground level
 
-// Yo'nalish -> (u, balandlik burchagi): u = atan2(z, x) / 2 pi, rasmlar scripts/assets-sky.py dagi tartibda
+// Direction -> (u, elevation angle): u = atan2(z, x) / 2 pi, pictures in the order of scripts/assets-sky.py
 const angles = wgslFn(`fn angles(d: vec3f) -> vec2f { return vec2f(fract(atan2(d.z, d.x) / 6.2831853), degrees(asin(clamp(d.y, -1.0, 1.0)))); }`);
 const patchy = wgslFn(`fn patchy(p: vec2f) -> f32 {
   let i = floor(p);
@@ -50,7 +50,7 @@ export function createOutdoor(view: { invalidate(): void; sun: DirectionalLight 
   (dome.material as MeshBasicNodeMaterial).colorNode = mix(land, air, open).add(sunTint.mul(sunPower).mul(disc.mul(open).add(glow)));
   dome.renderOrder = -1000;
 
-  // Yer: yaqinda choksiz tekstura (ikki masshtabda, takrori bilinmasin), uzoqda HDRI ning o'z yeri; soyasi alohida shaffof qatlam
+  // Ground: a seamless texture nearby (at two scales, so that repeats are not visible), the HDRI's own ground far away; its shadow is a separate transparent layer
   const flatPos = positionWorld.xz.sub(middle.xz), far = flatPos.length(), azimuth = angles({ d: vec3(flatPos.x, 0, flatPos.y) }).x, down = middle.y.div(far.max(0.01)).atan().mul(-180 / Math.PI);
   const spot = positionWorld.xz.div(cfg.tileM), turned = vec2(spot.x.mul(0.31).sub(spot.y.mul(0.24)), spot.x.mul(0.24).add(spot.y.mul(0.31))).add(0.37), blend = smoothstep(0.35, 0.65, patchy({ p: positionWorld.xz.mul(cfg.patchPerM) }));
   const near = mix(tile.sample(spot).rgb, tile.sample(turned).rgb, blend.mul(0.6)), grass = mix(near, band.sample(vec2(azimuth, at(down))).rgb, smoothstep(cfg.blendM[0], cfg.blendM[1], far));

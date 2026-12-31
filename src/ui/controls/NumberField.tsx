@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { t } from '../../i18n';
+import { dec, t, toNumber } from '../../i18n';
 import { HelpTip } from './HelpTip';
 
 export interface NumberFieldProps {
@@ -17,7 +17,7 @@ const HOLD_MS = 400, REPEAT_MS = 70;
 
 const format = (value: number, step: number): string => {
   const digits = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
-  return value.toFixed(digits).replace('.', ',');
+  return dec(value, digits);
 };
 
 export function NumberField({ label, value, range, step, unit, help, disabled, onChange }: NumberFieldProps) {
@@ -31,7 +31,7 @@ export function NumberField({ label, value, range, step, unit, help, disabled, o
 
   const commit = () => {
     if (text === format(value, step)) return setHint('');
-    const parsed = Number(text.replace(',', '.').trim());
+    const parsed = toNumber(text);
     if (text.trim() === '' || !Number.isFinite(parsed)) {
       setText(format(value, step));
       return setHint(t('field.notNumber'));

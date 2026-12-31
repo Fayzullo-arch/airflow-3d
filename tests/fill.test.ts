@@ -13,8 +13,8 @@ const base = () => done(addObject(done(addObject(done(addHeater(newProject(), 'r
 const person = (p: Project) => p.objects.find((o) => o.kind === 'person') as Project['objects'][number];
 const setupOf = (p: Project) => buildRoom(voxelize(p, dx), p).setup;
 
-describe('odam surilganda hisob davom etadi', () => {
-  it('faqat odam farqi tan olinadi: surish, holat, qo‘shish; mebel va isitgich emas', () => {
+describe('the calculation goes on when a person moves', () => {
+  it('only a difference in people is recognized: moving, posture, adding; not furniture or heaters', () => {
     const p = base(), id = person(p).id, sofa = p.objects.find((o) => o.kind === 'sofa')?.id ?? '';
     expect(onlyPeople(p, done(updateObject(p, id, { pos: [3, 0, 3] })))).toBe(true);
     expect(onlyPeople(p, done(updateObject(p, id, { pose: 'sleep' })))).toBe(true);
@@ -23,12 +23,12 @@ describe('odam surilganda hisob davom etadi', () => {
     expect(onlyPeople(p, done(addHeater(p, 'electric')))).toBe(false);
   });
 
-  it('vaqt qadami odamga bog‘liq emas (kuchli isitgich bilan ham)', () => {
+  it('the time step does not depend on people (with a strong heater too)', () => {
     const p = base(), strong = { ...p, heaters: p.heaters.map((h) => ({ ...h, powerW: 6000 })) }, id = person(p).id;
     for (const pose of ['sit', 'sleep'] as PersonPose[]) expect(setupOf(done(updateObject(strong, id, { pose }))).dt).toBe(setupOf(strong).dt);
   });
 
-  it('har almashgan katak bir marta, manbasi ikkala holatda ham havo', () => {
+  it('every changed cell appears once and its source is air in both states', () => {
     const p = base(), a = setupOf(p), b = setupOf(done(updateObject(p, person(p).id, { pos: [3, 0, 3], pose: 'sleep' }))), list = fillList(a.dims, a.flags, b.flags);
     const changed = a.flags.reduce<number[]>((out, f, i) => ((f === 0) !== (b.flags[i] === 0) ? [...out, i] : out), []), seen: number[] = [];
     for (let k = 0; k < list.length; k += 2) {
@@ -41,7 +41,7 @@ describe('odam surilganda hisob davom etadi', () => {
     expect(fillList(a.dims, a.flags, a.flags).length).toBe(0);
   });
 
-  it('ochilgan katak yonidagi havoni oladi, bosilgan katakdagi chang hisobda qoladi', () => {
+  it('an opened cell takes the air next to it, dust in a covered cell stays in the balance', () => {
     const p = base(), a = setupOf(p), b = setupOf(done(updateObject(p, person(p).id, { pos: [3, 0, 3] }))), s = createState(a), n = a.flags.length;
     a.flags.forEach((f, i) => { s.t[i] = f === 0 ? 25 : -50; s.c[2 * i] = f === 0 ? 7 : 0; s.acc[4 * i] = f === 0 ? 1 : 0; for (let q = 0; q < Q; q++) s.h[q * n + i] = f === 0 ? 1e-3 / Q : 0.5; });
     s.macro.fill(-1);
@@ -58,7 +58,7 @@ describe('odam surilganda hisob davom etadi', () => {
     }
   });
 
-  it('yangi loyiha bir marta belgilanadi', () => {
+  it('a new project is marked once', () => {
     const store = createStore(), { actions } = store.bridge;
     expect(store.renewed()).toBe(false);
     actions.addObject('person', 'person-stand');

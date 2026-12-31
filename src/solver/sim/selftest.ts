@@ -133,7 +133,7 @@ async function carry(device: GPUDevice): Promise<Result> {
   return { ok: out.dT <= c.tolT && out.dU <= c.tolU && out.dC <= c.tolC && out.dAcc <= c.tolAcc && out.dH <= c.tolH, half: next.half, ...out };
 }
 
-// Odam surildi: almashgan kataklar GPU va CPU da bir xil to'ladi, yig'ilgan chang o'zgarmaydi, keyingi qadamlar barqaror
+// A person moved: changed cells are filled equally on GPU and CPU, the settled dust does not change, the next steps are stable
 async function fill(device: GPUDevice): Promise<Result> {
   const c = cfg.carry, at = (pos: Vec3, pose: PersonPose): Project => ({
     version: 2, openings: [DUST_WINDOW(30)], objects: [{ id: 'o', kind: 'person', pose, pos, rotY: 0, size: poseSize(pose) }],
@@ -166,7 +166,7 @@ async function balance(device: GPUDevice): Promise<Result> {
   };
   const model = buildRoom(voxelize(project, QUALITY_DX.low), project), solver = new LbmSolver(device, model.setup), { dt } = model.setup, airJ = model.wattsPerLattice * dt;
   const state = async () => ({ ...wallBudget(model.setup, QUALITY_DX.low, await solver.readField('t'), await solver.readField('macro')), stats: await solver.readStats(), at: solver.steps * dt });
-  // Quvvat = havo va devorlarda yig'ilgan energiya o'zgarishi + tashqariga (devor, tirqish) ketgan oqim
+  // Power = change of the energy stored in air and walls + flow to the outside (walls, gaps)
   for (let k = 0; k < 2; k++) await solver.submitSteps(model.setup.walls?.every ?? 1);
   const first = await state();
   let last = first, outJ = 0;
@@ -206,7 +206,7 @@ async function dustRun(device: GPUDevice, tweak: Tweak, seconds: number) {
   }
   const s = await solver.readStats(), field = await solver.readField('dust');
   solver.destroy();
-  if (!s || !first) throw new Error('statistika o‘qilmadi');
+  if (!s || !first) throw new Error('statistics could not be read');
   const range = [Infinity, -Infinity, Infinity, -Infinity];
   model.setup.flags.forEach((f, i) => {
     if (f !== 0) return;
