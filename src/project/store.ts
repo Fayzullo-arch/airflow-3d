@@ -3,7 +3,7 @@ import { LIMITS, TIME_SCALE_S, type DisplaySpec, type Layer, type Notice, type O
 import { validateProject } from '../geometry/objects';
 import { fitCeiling, polygonArea, roundM, roundShape } from '../geometry/shape';
 import { t } from '../i18n';
-import { templateProject } from '../templates/build';
+import { templateProject, type StartState } from '../templates/build';
 import * as edits from './edits';
 import { isAbort, parseProject, serialize, type FileIo } from './io';
 
@@ -14,6 +14,7 @@ export interface StoreDeps {
   onView?(view: 'top' | 'side' | 'orbit'): void; onSim?(cmd: 'run' | 'pause' | 'reset'): void;
   onProbe?(screen: Vec2): void; onExport?(fmt: 'csv' | 'png'): void;
   onPlace?(kind: PlaceKind): boolean;
+  start?: StartState;
 }
 export interface Store {
   bridge: UiBridge;
@@ -61,21 +62,21 @@ export function createStore(deps: StoreDeps = {}): Store {
   let dirty = false, renewed = false, tick: number | null = null;
   const active = (s: SimStats['state']) => s === 'running' || s === 'converged';
   let state: UiState = {
-    ...derive(edits.newProject()),
-    selection: { type: 'room' },
+    ...derive(deps.start?.project ?? edits.newProject()),
+    selection: deps.start?.selection ?? { type: 'room' },
     stats: {
       state: 'idle', quality: 'medium', speed: '1x', realtimeFactor: 0, step: 0, simTimeS: 0, fps: 0, cells: 0, vramMB: 0,
       meanTempC: editor.env.indoorStartC, minTempC: editor.env.indoorStartC, maxTempC: editor.env.indoorStartC,
       ach: 0, meanPm25: 0, breathZonePm25: 0, settleRateMgM2h: 0,
     },
-    layers: { temperature: true, velocity: false, dust: false },
+    layers: deps.start?.layers ?? { temperature: true, velocity: false, dust: false },
     slice: { axis: 'y', t: 0.5 },
     canUndo: false,
     canRedo: false,
     history: [],
     notice: null,
     scale: editor.scale as Record<Layer, ScaleSpec>,
-    display: editor.display as DisplaySpec,
+    display: { ...(editor.display as DisplaySpec), ...deps.start?.display },
     settings: { quality: 'medium', autoQuality: true, eco: false, showVoxels: false, timeScale: 'sec', cleaning: { on: false, everyWeeks: editor.robot.everyWeeks as 2 } },
     clockS: 0,
     probe: null,
@@ -91,7 +92,7 @@ export function createStore(deps: StoreDeps = {}): Store {
     if (past.length > LIMITS.undoSteps) past.shift();
     future.length = 0;
   };
-  const roomNow = (): Selection => (state.selection.type === 'room' ? state.selection : { type: 'room' }); // the bottom panel should not open by itself on load
+  const roomNow = (): Selection => (state.selection.type === 'room' || state.selection.type === 'openings' ? state.selection : { type: 'room' }); // the bottom panel stays as it was on load
   const replace = (project: Project, part: Partial<UiState> = {}) => {
     dirty = true;
     set({ ...derive(project), selection: keepSelection(project, part.selection ?? state.selection), ...('notice' in part ? { notice: part.notice } : {}) });

@@ -20,6 +20,7 @@ import { LbmSolver } from './solver/lbm/solver';
 import { memoryMB, watchCard } from './solver/meter';
 import { createSim, type Sim } from './solver/sim/controller';
 import { onLang, t } from './i18n';
+import { startState } from './templates/build';
 import { mountUi } from './ui';
 import { createVoxelClient } from './voxel/client';
 import { createZones, type Zones } from './comfort/zones';
@@ -37,7 +38,7 @@ const store = createStore({
   files: browserFiles, storage: localStorage, historyMax: physics.run.historyMax,
   onView: (kind) => view?.setView(kind), onSim: (cmd) => sim?.command(cmd),
   onProbe: (screen) => view?.probeAt(screen), onExport: (fmt) => void exportReport(fmt),
-  onPlace: (kind) => { view?.armPlacement(kind); return view !== null; },
+  onPlace: (kind) => { view?.armPlacement(kind); return view !== null; }, start: startState(),
 });
 
 async function exportReport(fmt: 'csv' | 'png'): Promise<void> {

@@ -12,7 +12,7 @@ import { addObject, newProject, refit, updateObject, type Edit } from '../src/pr
 import { parseProject, serialize } from '../src/project/io';
 import { createStore } from '../src/project/store';
 import { buildRoom } from '../src/solver/core/room';
-import { TEMPLATES, templateProject } from '../src/templates/build';
+import { startState, TEMPLATES, templateProject } from '../src/templates/build';
 import { CELL, voxelize } from '../src/voxel/voxelizer';
 
 const ok = (edit: Edit): Project => { if ('error' in edit) throw new Error(edit.error.code); expect(validateProject(edit.project)).toBeNull(); return edit.project; };
@@ -56,6 +56,19 @@ describe('furnished rooms', () => {
       actions.undo();
       expect(getState().project).toEqual(before);
     }
+  });
+  it('the app opens with the living room, the clouds, particles, comfort zones and both opening groups on', () => {
+    const data = new Map<string, string>(), storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+    const store = createStore({ storage, start: startState() }), first = store.bridge.getState();
+    expect(first.project).toEqual(templateProject('living'));
+    expect([first.selection, first.layers, first.canUndo]).toEqual([{ type: 'openings', kind: 'all' }, { temperature: true, velocity: true, dust: false }, false]);
+    expect(first.display).toMatchObject({ scalar: 'iso', flow: 'particles', isoHot: true, isoCold: true, comfort: true, air: false, deposit: 'off' });
+    expect([store.autosave(), store.restore()]).toEqual([false, false]);
+    store.bridge.actions.openTemplate('kitchen');
+    expect(store.autosave()).toBe(true);
+    const again = createStore({ storage, start: startState() });
+    expect(again.restore()).toBe(true);
+    expect(again.bridge.getState()).toMatchObject({ project: templateProject('kitchen'), selection: { type: 'openings', kind: 'all' }, layers: { velocity: true }, display: { comfort: true } });
   });
   it('every template and object has a text and a size', () => {
     for (const kind of ['empty', ...TEMPLATES]) for (const key of [`template.${kind}`, `template.text.${kind}`]) expect(uz[key as keyof typeof uz]).toBeTruthy();

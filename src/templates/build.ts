@@ -1,7 +1,7 @@
 import editor from '../../config/editor.json';
 import data from '../../config/templates.json';
 import { catalogItem } from '../catalog';
-import type { Heater, Opening, Project, Room, SceneObject, TemplateKind, Vec3 } from '../contracts';
+import type { DisplaySpec, Heater, Layer, Opening, Project, Room, SceneObject, Selection, TemplateKind, Vec3 } from '../contracts';
 import { fitTv } from '../placement/sizes';
 import { refit } from '../project/edits';
 
@@ -24,4 +24,11 @@ function object(o: Partial<SceneObject>, index: number): SceneObject {
 export function templateProject(kind: TemplateKind): Project {
   const draft = structuredClone(data[kind]) as unknown as Draft;
   return refit({ version: 2, room: draft.room, openings: draft.openings.map(opening), heaters: draft.heaters.map(heater), objects: draft.objects.map(object), env: structuredClone(editor.env) });
+}
+
+export interface StartState { project: Project; selection: Selection; layers: Record<Layer, boolean>; display: Partial<DisplaySpec> }
+// What the app opens with (config/editor.json start); a saved project replaces the room, the view settings stay
+export function startState(): StartState {
+  const { template, ...view } = structuredClone(editor.start);
+  return { ...(view as Omit<StartState, 'project'>), project: templateProject(template as TemplateKind) };
 }

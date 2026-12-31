@@ -16,7 +16,7 @@ UI (React, src/ui)  <->  UiBridge (src/contracts.ts)  <->  store (src/project)
 - `src/contracts.ts` is the frozen contract between the engine and the UI: project format, actions, statistics, limits. It changes only together with `CONTRACT_VERSION`; the version history is at the top of the file.
 - `src/main.ts` connects the parts: store → `mountUi` → 3D view + voxel client + simulation.
 - The solver and the 3D view share one `GPUDevice`.
-- All numbers are in `config/`: `physics.json` (air, LBM, reference cases), `editor.json` (editor defaults, rendering, fields), `templates.json` (furnished rooms), `colormaps.json`.
+- All numbers are in `config/`: `physics.json` (air, LBM, reference cases), `editor.json` (editor defaults, rendering, fields; `start` = the room and the buttons that are on when the app opens), `templates.json` (furnished rooms), `colormaps.json`.
 
 ## Folders
 
@@ -84,7 +84,7 @@ UI (React, src/ui)  <->  UiBridge (src/contracts.ts)  <->  store (src/project)
 ## Controller
 
 - States: idle, running, paused, converged, error. Convergence is only a notice; the run goes on until it is paused.
-- The number of steps per submit adapts to about 16 ms; the next submit waits for `onSubmittedWorkDone`.
+- The number of steps per submit adapts to about 16 ms. The measured time also holds the drawing of a frame, so between 16 and 34 ms the number grows slowly, it shrinks by 10 % when the frame rate drops below 29 and halves above 50 ms (`run` in `config/physics.json`); the next submit waits for `onSubmittedWorkDone`.
 - A bad cell (NaN) restores the last good copy, which is saved every 5 simulated seconds.
 - Changing the quality carries temperature, velocity and dust over to the new grid. Moving a person changes only the affected cells; the run goes on.
 - A hidden window pauses the simulation. If the estimated memory is above 3 GB, the solver is not created.
