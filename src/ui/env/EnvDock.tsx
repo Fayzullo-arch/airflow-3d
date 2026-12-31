@@ -19,10 +19,12 @@ const SCENE_PATH: Record<Scene, string> = {
 type Mode = 'room' | 'env';
 const HOUSE = 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6', TABS: Mode[] = ['room', 'env'];
 const modeOf = (s: Selection): Mode | null => (s.type === 'env' ? 'env' : s.type === 'room' || s.type === 'openings' || s.type === 'annex' ? 'room' : null);
+let kept: { open: boolean; mode: Mode } = { open: false, mode: 'env' }; // a language change rebuilds the panels, this one stays as it was
 
 export function EnvDock() {
   const selection = useUiState((s) => s.selection), stored = useUiState((s) => s.project.env), eco = useUiState((s) => s.settings.eco), { setEnv, select } = useActions();
-  const [open, setOpen] = useState(false), [mode, setMode] = useState<Mode>('env'), first = useRef(selection), pressY = useRef<number | null>(null), swiped = useRef(false), [hint, setHint] = useState('');
+  const [open, setOpen] = useState(kept.open), [mode, setMode] = useState<Mode>(kept.mode), first = useRef(selection), pressY = useRef<number | null>(null), swiped = useRef(false), [hint, setHint] = useState('');
+  useEffect(() => { kept = { open, mode }; }, [open, mode]);
   useEffect(() => {
     if (selection === first.current) return;
     const next = modeOf(selection);
