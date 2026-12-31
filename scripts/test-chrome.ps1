@@ -1,0 +1,4 @@
+$root = Split-Path -Parent $PSScriptRoot
+$chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe", "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $chrome) { Write-Error "Chrome topilmadi"; exit 1 }
+Start-Process $chrome -ArgumentList "--remote-debugging-port=9333", "--user-data-dir=$root\.tools\profile-chrome", "--force_high_performance_gpu", "--window-size=1600,1000", "--no-first-run", "--disable-features=CalculateNativeWinOcclusion", "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "http://localhost:5173/"

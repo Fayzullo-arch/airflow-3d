@@ -1,0 +1,77 @@
+{
+  "living": {
+    "room": { "shape": { "kind": "rect", "w": 5, "d": 4.4 }, "height": 2.8, "wallMaterial": "brick", "wallThickness": 0.3, "floor": "laminate" },
+    "openings": [
+      { "id": "w1", "kind": "window", "wall": 3, "offset": 2.25, "width": 1.8, "height": 1.5, "sill": 0.85 },
+      { "id": "d1", "kind": "door", "wall": 1, "offset": 1 }
+    ],
+    "heaters": [
+      { "catalogId": "radiator-l", "pos": [1.85, 0.1, 0.05], "rotY": 0, "thermostatC": 22 },
+      { "catalogId": "tv", "pos": [0.2, 0, 1.9], "rotY": 90, "tvInch": 55, "stand": true },
+      { "catalogId": "ac", "pos": [0.11, 2.3, 3.5], "rotY": 90, "thermostatC": 24, "on": false },
+      { "catalogId": "lamp", "pos": [2.5, 2.3, 2.2], "rotY": 0 }
+    ],
+    "objects": [
+      { "catalogId": "carpet-modern", "pos": [3, 0, 1.9], "rotY": 90 },
+      { "catalogId": "sofa-fabric", "pos": [4.05, 0, 1.3], "rotY": 270, "size": [2.6, 0.8, 1.9], "corner": "left", "seatM": 0.94 },
+      { "catalogId": "table-coffee", "pos": [3.2, 0, 1.95], "rotY": 90 },
+      { "catalogId": "armchair", "pos": [3.2, 0, 3.65], "rotY": 180 },
+      { "catalogId": "shelf", "pos": [0.2, 0, 3.5], "rotY": 90 },
+      { "catalogId": "plant", "pos": [0.4, 0, 0.42], "rotY": 0 },
+      { "kind": "curtain", "attachTo": "w1" }
+    ]
+  },
+  "bedroom": {
+    "room": { "shape": { "kind": "rect", "w": 4.8, "d": 3.9 }, "height": 2.7, "wallMaterial": "brick", "wallThickness": 0.3, "floor": "laminate" },
+    "openings": [
+      { "id": "w1", "kind": "window", "wall": 3, "offset": 2.55, "width": 1.4, "height": 1.4, "sill": 0.9 },
+      { "id": "d1", "kind": "door", "wall": 1, "offset": 2.5 }
+    ],
+    "heaters": [
+      { "catalogId": "radiator-m", "pos": [1.55, 0.1, 0.05], "rotY": 0, "thermostatC": 21 },
+      { "catalogId": "sconce", "pos": [0.06, 1.2, 1.17], "rotY": 90 },
+      { "catalogId": "sconce", "pos": [0.06, 1.2, 3.43], "rotY": 90 },
+      { "catalogId": "lamp", "pos": [2.4, 2.2, 2.1], "rotY": 0 }
+    ],
+    "objects": [
+      { "kind": "carpet", "pos": [2.6, 0, 2.3], "rotY": 90 },
+      { "catalogId": "bed", "pos": [1.05, 0, 2.3], "rotY": 90, "size": [1.8, 0.5, 2.1] },
+      { "catalogId": "nightstand", "pos": [0.2, 0, 1.17], "rotY": 90 },
+      { "catalogId": "nightstand", "pos": [0.2, 0, 3.43], "rotY": 90 },
+      { "catalogId": "dresser", "pos": [3.05, 0, 0.23], "rotY": 0 },
+      { "catalogId": "chair", "pos": [3.05, 0, 0.82], "rotY": 180 },
+      { "catalogId": "wardrobe", "pos": [4.2, 0, 0.3], "rotY": 0, "size": [1.2, 2.1, 0.6] },
+      { "catalogId": "armchair", "pos": [4.1, 0, 3.2], "rotY": 270 },
+      { "catalogId": "plant", "pos": [0.38, 0, 0.4], "rotY": 0 },
+      { "kind": "curtain", "attachTo": "w1" }
+    ]
+  },
+  "kitchen": {
+    "room": { "shape": { "kind": "rect", "w": 3.6, "d": 4.2 }, "height": 2.7, "wallMaterial": "brick", "wallThickness": 0.3, "floor": "tile" },
+    "openings": [
+      { "id": "w1", "kind": "window", "wall": 0, "offset": 1.95, "width": 1.4, "height": 1.4, "sill": 0.9 },
+      { "id": "d1", "kind": "door", "wall": 2, "offset": 0.4 }
+    ],
+    "heaters": [
+      { "catalogId": "radiator-m", "pos": [0.05, 0.1, 2.65], "rotY": 90, "thermostatC": 21 },
+      { "catalogId": "lamp", "pos": [1.75, 2.2, 2.85], "rotY": 0 }
+    ],
+    "objects": [
+      {
+        "catalogId": "kitchen", "pos": [1.8, 0, 0.3], "rotY": 0, "corner": "left", "seatM": 0.6,
+        "kitchen": {
+          "wall": 3, "style": "white", "hob": { "on": false, "powerW": 2000 }, "hood": { "on": false, "flowM3h": 400 },
+          "modules": [{ "kind": "sink", "w": 0.6 }, { "kind": "cabinet", "w": 0.6 }, { "kind": "hob", "w": 0.6 }, { "kind": "drawers", "w": 0.6 }, { "kind": "fridge", "w": 0.6 }],
+          "turn": [{ "kind": "cabinet", "w": 0.8 }]
+        }
+      },
+      { "catalogId": "table-dining", "pos": [1.75, 0, 2.85], "rotY": 90 },
+      { "catalogId": "chair", "pos": [1.25, 0, 2.5], "rotY": 90 },
+      { "catalogId": "chair", "pos": [1.25, 0, 3.2], "rotY": 90 },
+      { "catalogId": "chair", "pos": [2.25, 0, 2.5], "rotY": 270 },
+      { "catalogId": "chair", "pos": [2.25, 0, 3.2], "rotY": 270 },
+      { "catalogId": "plant", "pos": [0.4, 0, 3.78], "rotY": 0 },
+      { "catalogId": "vent", "pos": [3.2, 2.66, 1.1], "rotY": 0, "mount": "ceiling", "ductM": 3 }
+    ]
+  }
+}

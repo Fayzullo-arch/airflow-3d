@@ -1,0 +1,9 @@
+.annex-list { display: flex; flex: 1; flex-direction: column; justify-content: space-between; gap: 4px; }
+.annex-item { display: flex; flex: 1; align-items: center; gap: 5px; min-height: 0; padding: 0 6px 0 4px; border-radius: 8px; border-style: dashed; color: var(--muted); font-size: 11px; line-height: 13px; }
+.annex-item span { flex: 1; text-align: left; white-space: nowrap; }
+.annex-item i { font-size: 11px; font-style: normal; font-variant-numeric: tabular-nums; }
+.annex-item svg { flex: none; width: 19px; height: 19px; }
+.annex-item .annex-own { fill: color-mix(in oklab, var(--accent) 45%, transparent); stroke: none; }
+.annex-item[aria-pressed='true'] { border-style: solid; color: var(--text); }
+.annex-item:hover, .annex-item[aria-current='true'] { border-color: var(--accent); color: var(--accent); }
+.annex-table tbody td, .annex-table tbody td + td { color: var(--text); }

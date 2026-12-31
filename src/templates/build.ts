@@ -1,0 +1,27 @@
+import editor from '../../config/editor.json';
+import data from '../../config/templates.json';
+import { catalogItem } from '../catalog';
+import type { Heater, Opening, Project, Room, SceneObject, TemplateKind, Vec3 } from '../contracts';
+import { fitTv } from '../placement/sizes';
+import { refit } from '../project/edits';
+
+export const TEMPLATES = Object.keys(data) as TemplateKind[];
+interface Draft { room: Room; openings: Partial<Opening>[]; heaters: Partial<Heater>[]; objects: Partial<SceneObject>[] }
+
+const opening = (o: Partial<Opening>): Opening => ({ ...editor.opening[o.kind ?? 'window'], openPercent: 0, ...o } as Opening);
+
+function heater(h: Partial<Heater>, index: number): Heater {
+  const item = catalogItem(h.catalogId), made = { id: `h${index + 1}`, kind: item?.kind, powerW: item?.powerW, on: true, size: item?.size, ...(item?.flowM3h ? { flowM3h: item.flowM3h } : {}), ...h } as Heater;
+  return made.kind === 'tv' ? fitTv(made) : made;
+}
+
+function object(o: Partial<SceneObject>, index: number): SceneObject {
+  const item = catalogItem(o.catalogId), kind = o.kind ?? (item?.kind as SceneObject['kind']);
+  return { id: `o${index + 1}`, kind, pos: [0, 0, 0], rotY: 0, size: [...(item?.size ?? editor.objects[kind as keyof typeof editor.objects])] as Vec3, ...o };
+}
+
+// config/templates.json dagi qisqa yozuv: o'lcham va quvvat katalogdan, tashqi muhit yangi loyihadagidek
+export function templateProject(kind: TemplateKind): Project {
+  const draft = structuredClone(data[kind]) as unknown as Draft;
+  return refit({ version: 2, room: draft.room, openings: draft.openings.map(opening), heaters: draft.heaters.map(heater), objects: draft.objects.map(object), env: structuredClone(editor.env) });
+}

@@ -1,0 +1,12 @@
+node_modules
+dist
+.tools
+.claude
+.env*
+*.log
+docs/*
+!docs/shablon-zal.png
+!docs/shablon-oyna.png
+!docs/tumanlar.png
+!docs/opka-10.png
+!docs/daraxt-yoz.png

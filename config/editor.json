@@ -1,0 +1,202 @@
+﻿{
+  "floor": { "plainColor": "#d9d4c7", "tileM": { "laminate": [1.2, 1.2], "marble": [1.2, 1.2], "tile": [0.6, 0.6], "concrete": [3, 3] } },
+  "room": { "w": 4, "d": 5, "height": 2.7, "wallMaterial": "brick", "wallThickness": 0.3 },
+  "env": { "outdoorTempC": -5, "indoorStartC": 20, "windSpeed": 2, "infiltrationAch": 0.5, "windDirDeg": 0, "hour": 13, "month": 1, "latitudeDeg": 41, "northDeg": 0, "cloud": 20, "pm25": 35, "pm10": 50, "indoorSource": { "on": false, "mgPerH": 0 } },
+  "ceiling": { "tray": { "rise": 0.3, "inset": 0.6 }, "dome": { "rise": 0.8 }, "cone": { "rise": 0.8 }, "riseM": [0.05, 2], "insetM": [0.1, 3], "sizeM": [0.3, 10], "sizeShare": { "tray": 0.7, "dome": 0.6, "cone": 0.6 }, "colors": ["#f3f1ec", "#fbf6e9", "#e6e2da", "#d8e3ec", "#e9dccf", "#dfe8dc", "#f2e3e3", "#c9c6c0"], "minTrayAreaM2": 0.5, "margin": 0.02, "segments": 64, "rings": 16 },
+  "opening": {
+    "window": { "width": 1.2, "height": 1.4, "sill": 0.9, "glazing": "double", "chambers": 3, "depthM": 0.06 },
+    "door": { "width": 0.9, "height": 2.1, "sill": 0, "glazing": "single", "depthM": 0.04, "gapCm": 1, "gapFrom": "room" }
+  },
+  "windowSteps": [{ "fromM": 0, "chambers": 1, "glazing": "single" }, { "fromM": 0.052, "chambers": 2, "glazing": "double" }, { "fromM": 0.06, "chambers": 3, "glazing": "double" }, { "fromM": 0.066, "chambers": 4, "glazing": "double" }, { "fromM": 0.076, "chambers": 5, "glazing": "double" }],
+  "marks": { "lineM": 0.022, "dashM": 0.12, "gapM": 0.08, "shown": "#1a66d6", "hidden": "#3b8cff", "crack": "#0d0b0a", "crackM": 0.022, "crackLiftM": 0.004, "source": { "liftM": 0.05, "max": 12 } },
+  "roomDock": { "openStep": 5, "tightM": 0.5, "climateStep": 0.5,
+    "part": { "window": { "perM": 1000, "step": 0.002, "tap": 0.01, "levels": [0.06, 0.076] }, "door": { "perM": 1000, "step": 0.002, "tap": 0.01, "levels": [0.04, 0.07] }, "wall": { "perM": 100, "step": 0.01, "tap": 0.05, "levels": [0.25, 0.5] } } },
+  "heaters": {
+    "radiator": { "size": [1, 0.5, 0.1], "powerW": 1500 },
+    "floor": { "size": [2, 0.05, 2], "powerW": 600 },
+    "electric": { "size": [0.5, 0.62, 0.16], "powerW": 1500 },
+    "laptop": { "size": [0.36, 0.03, 0.26], "powerW": 180, "flowM3h": 40 },
+    "pc": { "size": [0.21, 0.46, 0.45], "powerW": 350, "flowM3h": 150 },
+    "ac": { "size": [0.9, 0.3, 0.22], "powerW": 2500, "flowM3h": 600, "y": 2.1, "setC": 24 },
+    "tv": { "size": [1.22, 1.22, 0.4], "powerW": 120 },
+    "lamp": { "size": [0.7, 0.5, 0.7], "powerW": 60 },
+    "sconce": { "size": [0.14, 0.26, 0.12], "powerW": 12, "y": 1.7 }
+  },
+  "objects": {
+    "carpet": [2, 0.05, 1.5],
+    "curtain": [1.4, 1.6, 0.05],
+    "wardrobe": [1.2, 2, 0.6],
+    "sofa": [2, 0.8, 0.9],
+    "table": [1.2, 0.75, 0.7],
+    "bed": [1.6, 0.5, 2],
+    "box": [0.5, 0.5, 0.5],
+    "purifier": [0.3, 0.7, 0.3],
+    "vent": [0.12, 0.04, 0.12],
+    "bench": [1.8, 0.9, 1.4],
+    "nightstand": [0.45, 0.5, 0.4],
+    "chair": [0.46, 0.88, 0.52],
+    "armchair": [0.84, 0.82, 0.84],
+    "dresser": [1.1, 1.7, 0.45],
+    "plant": [0.7, 1.5, 0.7],
+    "kitchen": [3, 2.14, 0.6],
+    "person": [0.5, 1.75, 0.3],
+    "tree": [2.92, 4.53, 4.29]
+  },
+  "kitchen": { "depthM": 0.6, "counterM": 0.9, "topM": 0.04, "plinthM": 0.1, "upperY": 1.45, "upperH": 0.72, "upperD": 0.35, "upperMinM": 0.3, "ceilGapM": 0.02, "fridgeH": 1.95, "fridgeW": 50, "hobH": 0.16, "hobW": 2000, "hoodM3h": 400, "blockM": 0.6, "fixedMinM": 0.45, "flexM": 0.8, "turnM": 1.2, "style": "white",
+    "hood": { "y": 1.6, "h": 0.12, "d": 0.5, "coneM": 0.2, "flueM": 0.26 } },
+  "tv": { "inches": [32, 43, 55, 100, 110], "powerW": { "32": 50, "43": 80, "55": 120, "100": 350, "110": 450 }, "bezelM": 0.01, "panelM": 0.06, "wallDepthM": 0.08, "wallY": 1, "footM": 0.06, "standH": 0.45, "standD": 0.4, "standMinM": 1, "standShare": 1.1 },
+  "lamp": { "bodyShare": 0.4, "arms": 6, "lumenScale": 0.05, "maxLights": 6, "reachM": 9, "glow": 1.6, "color": "#ffdca8" },
+  "corner": { "sofa": { "w": 2.4, "d": 1.8 }, "bench": { "w": 1.8, "d": 1.4 }, "seatM": [0.4, 1.4], "freeM": 0.4 },
+  "annex": { "slabM": 0.3, "windowGapM": 0.4, "windows": 1, "doorOpen": 100,
+    "look": { "color": "#7ea6d6", "select": "#1a66d6", "slab": "#b9b4a8", "steel": "#3b4048", "step": "#b98a55", "edge": 0.55, "wall": { "side": 0.13, "above": 0.05, "below": 0.13 }, "floor": { "side": 0.3, "above": 0.05, "below": 0.3 }, "railIn": 0.04, "pickM": 0.5, "railWide": 0.04, "postWide": 0.018, "postM": 0.8, "beamWide": 0.06, "nearWallM": 0.12 },
+    "stair": { "widthM": 0.9, "goM": 0.2, "turnGoM": 0.244, "spiralM": 1.6, "legM": 0.9, "riserM": 0.19, "treadM": 0.05, "noseM": 0.02, "poleM": 0.1, "headM": 2, "railM": 1, "clearM": 0.9 } },
+  "catalog": {
+    "topics": [
+      { "id": "openings", "icon": "M4 3h16v18H4z M12 3v18 M4 12h16", "items": ["window", "door"] },
+      { "id": "heating", "icon": "M4 8h16v11H4z M8 8v11 M12 8v11 M16 8v11 M8 5c1-1 1-2 0-3 M12 5c1-1 1-2 0-3 M16 5c1-1 1-2 0-3", "items": ["radiator-s", "radiator-m", "radiator-l", "baseboard", "floor-heat", "electric"] },
+      { "id": "air", "icon": "M3 8h10a3 3 0 1 0-3-3 M3 12h15a3 3 0 1 1-3 3 M3 16h7a2.5 2.5 0 1 1-2.5 2.5", "items": ["ac", "purifier", "vent"] },
+      { "id": "rest", "icon": "M4 11V8h16v3 M2 11h20v6H2z M5 17v2 M19 17v2", "items": ["sofa", "sofa-fabric", "sofa-corner", "armchair", "table-coffee", "bed", "nightstand"] },
+      { "id": "kitchen", "icon": "M4 10h16v7a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z M2 12h2 M20 12h2 M9 7c1-1 1-2 0-3 M14 7c1-1 1-2 0-3", "items": ["kitchen", "table", "table-dining", "chair", "bench"] },
+      { "id": "people", "icon": "M9 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M5 21v-3a7 7 0 0 1 14 0v3", "items": ["person-stand", "person-sit", "person-sleep"] },
+      { "id": "annex", "icon": "M3 9h9v11H3z M12 9h9v11h-9z M3 9l9-6 9 6", "items": ["annex-side", "annex-above", "annex-below"] },
+      { "id": "outdoor", "icon": "M12 21v-8 M12 17l3-3 M12 15l-2-2 M12 3a5 5 0 0 0-4.6 3A4.5 4.5 0 0 0 7 15h10a4.5 4.5 0 0 0-.4-9A5 5 0 0 0 12 3z M3 21h18", "items": ["tree"] },
+      { "id": "storage", "icon": "M5 3h14v18H5z M12 3v18 M10 12h.5 M13.5 12h.5", "items": ["wardrobe", "wardrobe-niche", "shelf", "dresser", "box"] },
+      { "id": "textile", "icon": "M4 3h16 M5 3v16c2 1 3-1 5 0V3 M19 3v16c-2 1-3-1-5 0V3", "items": ["curtain", "carpet", "carpet-modern", "plant"] },
+      { "id": "tech", "icon": "M3 5h18v11H3z M9 20h6 M12 16v4", "items": ["tv", "laptop", "pc"] },
+      { "id": "light", "icon": "M9 18h6 M10 21h4 M12 3a6 6 0 0 0-4 10.5c1 1 1 1.5 1 2.5h6c0-1 0-1.5 1-2.5A6 6 0 0 0 12 3z", "items": ["lamp", "sconce"] }
+    ],
+    "extra": {
+      "window": { "group": "opening", "icon": "M4 3h16v18H4z M12 3v18 M4 12h16" },
+      "door": { "group": "opening", "icon": "M6 2h12v20H6z M14.5 12v1.5" },
+      "curtain": { "group": "object", "icon": "M3 4h18 M5 4v16c1.5 1 2.5-1 4 0V4 M19 4v16c-1.5 1-2.5-1-4 0V4 M9 4v16 M15 4v16" },
+      "carpet": { "group": "object", "icon": "M4 7h16v10H4z M7 10h10v4H7z M2 8v1 M2 11v1 M2 14v1 M22 8v1 M22 11v1 M22 14v1" },
+      "box": { "group": "object", "icon": "M4 8l8-4 8 4v9l-8 4-8-4z M4 8l8 4 8-4 M12 12v9" },
+      "annex-side": { "group": "annex", "icon": "M3 7h9v10H3z M12 7h9v10h-9z M12 17v-5" },
+      "annex-above": { "group": "annex", "icon": "M5 12h14v9H5z M5 3h14v9H5z M8 21v-3h3v-3h3v-3" },
+      "annex-below": { "group": "annex", "icon": "M5 3h14v9H5z M5 12h14v9H5z M8 21v-3h3v-3h3v-3" }
+    }
+  },
+  "nightGapM": 0,
+  "chairAt": { "tuckM": 0.16, "pitchM": 0.6 },
+  "vent": { "ductM": 3, "thickM": 0.04, "wallY": 2.2, "diameterM": [0.05, 0.4] },
+  "devices": { "outletLiftM": 0.03, "slotM": 0.006, "glow": 0.9, "lidTilt": 0.28, "flapTilt": 0.55, "tulle": { "segM": 0.012, "pleatM": 0.09, "depthM": 0.018, "gather": 0.35, "opacity": 0.42, "color": "#f6f6f2" } },
+  "styles": { "sofaFabric": "sofa-fabric", "carpetModern": "carpet-modern", "tableCoffee": "table-coffee", "tableDining": "table-dining" },
+  "gap": { "maxM": 0.5, "minCells": 3, "minFace": 0.5 },
+  "shelf": { "catalogId": "shelf", "boardM": 0.03, "pitchM": 0.38, "backM": 0.02 },
+  "parts": {
+    "table": { "topM": 0.05, "topShare": 0.1, "legM": 0.055, "legShare": 0.12, "insetM": 0.07, "insetShare": 0.1 },
+    "sofa": { "armM": 0.2, "armShare": 0.12, "backM": 0.2, "backShare": 0.24, "seatShare": 0.55, "armTop": { "fabric": 0.62, "leather": 0.74 }, "legM": 0.14, "legShare": 0.17, "footM": 0.06, "footInsetM": 0.08, "seatM": 0.95 },
+    "bench": { "backM": 0.06, "seatY": 0.46, "seatM": 0.5 },
+    "armchair": { "armM": 0.15, "armShare": 0.2, "backM": 0.18, "backShare": 0.24, "seatShare": 0.55, "armTop": { "fabric": 0.72, "leather": 0.72 }, "legM": 0.14, "legShare": 0.17, "footM": 0.05, "footInsetM": 0.09 },
+    "chair": { "seatShare": 0.523, "seatM": 0.05, "backM": 0.04, "legM": 0.035, "insetM": 0.04 },
+    "dresser": { "bodyM": 0.8, "mirrorM": 0.04, "mirrorShare": 0.72, "mirrorMinM": 0.2 },
+    "plant": { "potShare": 0.5, "potM": 0.34, "stemM": 0.05, "stemShare": 0.7 },
+    "coffee": { "shelfY": 0.14, "shelfM": 0.02 },
+    "bed": { "legShare": 0.15, "legM": 0.07, "topShare": 0.8, "headM": 0.06, "headShare": 1.7 }
+  },
+  "baseboard": { "catalogId": "baseboard", "heightM": 0.14, "depthM": 0.06, "minM": 0.3, "wPerM": 150 },
+  "heaterLook": { "sectionM": 0.08, "pipePitchM": 0.15, "pipeM": 0.02, "finM": 0.11, "finGapM": 0.035, "wheelM": 0.035, "slotM": 0.012, "glow": 0.8 },
+  "robot": { "everyWeeks": 2, "sizeM": 0.34, "heightM": 0.09, "runS": 4, "maxShare": 0.6, "sweepShare": 0.88, "paintMs": 120 },
+  "purifierFlowM3h": 300,
+  "radiatorY": 0.1,
+  "curtainGap": 0.13,
+  "curtainOverlap": 0.1,
+  "searchStep": 0.25,
+  "autosaveMs": 30000,
+  "autoQuality": { "upPx": 14, "downPx": 5, "settleMs": 1500, "pollMs": 250, "stillShare": 0.01, "ecoMax": "medium" },
+  "warmStart": { "on": true, "quality": "low", "startS": 30, "maxSimS": 3600, "ultraVia": "high", "viaMaxSimS": 600, "minStageS": 5 },
+  "autosaveKey": "airflow.autosave",
+  "voxelDebounceMs": 300,
+  "toastMs": 6000,
+  "panels": { "key": "airflow.panels", "tabKey": "airflow.leftTab" },
+  "theme": { "default": "dark", "key": "airflow.theme", "viewBg": { "light": "#f5f6f8", "dark": "#0f1726" } },
+  "camera": { "fov": 45, "near": 0.05, "far": 200, "reachScale": 1.6, "houseScale": 1.35, "reachPad": 1, "orbitDir": [0.7, 0.75, 0.9], "topDir": [0, 1, 0.001], "sideDir": [0, 0.05, 1], "poleEps": 0.001, "tweenMs": 450, "cubePx": 64, "zoomStep": 0.75, "distM": [0.5, 60] },
+  "fps": 30,
+  "pinEvent": "airflow-pin",
+  "envDock": { "dirStep": 15, "pm25Max": 500, "pm10Ratio": 1.7, "grains": 70, "grainStride": 29, "tempTap": 5, "cloudStep": 5, "windStep": 0.5, "typeStep": { "temp": 0.5, "cloud": 1, "wind": 0.1, "dust": 1 }, "hintMs": 4000, "swipePx": 24, "sunRps": 0.06, "snowRps": 0.08, "dustRps": 0.05, "rotor": { "rpsPerMs": 0.3, "maxRps": 2.2 }, "seasonMonth": [1, 4, 7, 10],
+    "scenes": {
+      "blizzard": { "outdoorTempC": -18, "hour": 13, "month": 1, "cloud": 90, "windSpeed": 14, "windDirDeg": 0, "pm25": 15, "pm10": 25 },
+      "heat": { "outdoorTempC": 38, "hour": 14, "month": 7, "cloud": 0, "windSpeed": 2, "windDirDeg": 180, "pm25": 40, "pm10": 80 },
+      "calm": { "outdoorTempC": 14, "hour": 23, "month": 5, "cloud": 10, "windSpeed": 1, "windDirDeg": 270, "pm25": 10, "pm10": 20 },
+      "dust": { "outdoorTempC": 27, "hour": 17, "month": 6, "cloud": 50, "windSpeed": 16, "windDirDeg": 225, "pm25": 320, "pm10": 600 }
+    } },
+  "ecoFps": 15,
+  "voxelBudget": { "low": 50000, "medium": 400000, "high": 3200000, "ultra": 13000000 },
+  "scale": { "temperature": { "auto": true, "min": 15, "max": 25 }, "velocity": { "auto": true, "min": 0, "max": 0.5 }, "dust": { "auto": true, "min": 0, "max": 100 } },
+  "sky": { "radiusM": 120, "duskDeg": [-6, 8], "goldenDeg": 2, "goldenSpanDeg": 14, "lightMinDeg": 3, "cloudGrey": 0.95, "cloudDim": 0.55, "cloud": "#b7bec6", "golden": "#f5a35c", "groundFade": 0.82, "day": { "zenith": "#3d7fd6", "horizon": "#b4d6f6", "ground": "#aeb8a6" }, "night": { "zenith": "#04060f", "horizon": "#101a36", "ground": "#0d1118" }, "moon": { "color": "#dfe6f5", "radiusPx": 12, "halo": 4 }, "patch": { "color": "#ffc861", "opacity": 0.22, "spacingM": 0.04, "size": 2.4, "max": 6000, "liftM": 0.006, "fullWm2": 700, "renderOrder": 2 } },
+  "outdoor": {
+    "eyeM": 5, "bandDeg": [62, -14], "topDeg": [48, 60], "tileM": 3.6, "patchPerM": 0.33, "blendM": [55, 112], "sinkM": 0.012, "shadowM": 40, "shadowColor": "#0a1020", "shadow": 0.62, "keepMs": 1000,
+    "nightColor": "#34405c", "stars": [160, 0.9955], "starGain": 0.9, "badge": { "gapM": 1.2, "y": 1.1, "feelsC": [26, 38], "coldC": 9 }, "cloudDim": 0.35, "warmTint": 0.55, "warmPaint": 0.8, "overcast": [0.45, 0.9], "hazeLand": 0.55, "hazeSky": 0.75,
+    "sun": { "color": "#fff3d9", "radiusDeg": [0.55, 0.8], "disc": 40, "halo": [2500, 0.9], "wide": [40, 0.14], "cloudPow": 1.5, "haze": 0.7 },
+    "tree": {
+      "pickM": 0.12, "night": 0.3, "ecoShare": 0.5, "leafGain": 1.25, "dyeGain": 3.2, "roundness": 0.55, "glow": [0.25, 0.12, 0.55, 2.5, 1.6], "glowTint": [1, 1.05, 0.55],
+      "sway": { "minMs": 0.3, "rate": [0.7, 0.06], "bend": [0.0018, 0.45], "limb": [0.005, 0.07], "leaf": [0.005, 0.03] },
+      "seasons": [
+        { "a": "#6b6a3a", "b": "#6b6a3a", "dye": 0 },
+        { "a": "#8fc04a", "b": "#b5d95a", "dye": 0.6 },
+        { "a": "#4d7a2c", "b": "#5f8a34", "dye": 0 },
+        { "a": "#c9781c", "b": "#d9a92a", "dye": 0.88 }
+      ]
+    }
+  },
+  "weather": { "snowC": [-1, 2], "snowCloud": [45, 95], "coverC": [-2, 1], "hazePm": [35, 320], "gustMs": [1.5, 16], "box": { "sideM": 12, "aboveM": 6 }, "roomGapM": 0.05, "softM": 0.9, "slabM": 0.25, "seed": 20261219, "renderOrder": 20, "previewMs": 4000, "nightLight": 0.3, "ecoShare": 0.5,
+    "snowfield": "#e9eff6", "dustSky": "#cdb388", "skyHaze": 0.5, "groundHaze": 0.3,
+    "layers": {
+      "puff": { "max": 70, "widthM": 4.5, "stretchS": 0.4, "drift": 0.18, "fallMs": 0, "sway": 0.5, "power": 1.4, "opacity": 0.12, "pixel": 0, "fadeIn": true, "color": "#e6d0a6" },
+      "grain": { "max": 1800, "widthM": 0.016, "stretchS": 0.03, "drift": 0.35, "fallMs": 0.05, "sway": 0.25, "power": 1, "opacity": 0.38, "pixel": 0.0025, "fadeIn": false, "color": "#8a6233" },
+      "streak": { "max": 110, "widthM": 0.014, "stretchS": 0.45, "drift": 0.4, "fallMs": 0, "sway": 0.2, "power": 1.2, "opacity": 0.22, "pixel": 0.004, "fadeIn": false, "color": "#eef6ff" },
+      "snow": { "max": 3200, "widthM": 0.035, "stretchS": 0.02, "drift": 0.35, "fallMs": 0.9, "sway": 0.25, "power": 1, "opacity": 0.6, "pixel": 0.003, "fadeIn": false, "color": "#ffffff" }
+    } },
+  "dims": { "gapM": 0.12, "tickM": 0.05, "insetM": 0.04, "color": "#ffcf5a", "renderOrder": 30, "maxSegments": 24 },
+  "poseBar": { "gapPx": 14, "edgePx": 8 },
+  "fullscreen": { "idleMs": 3000, "key": "KeyF" },
+  "compass": { "radiusPx": 32, "boxPx": 96, "labelPx": 43, "minTilt": 0.38, "arrow": [[36, 0], [14, 11], [17, 3], [-16, 3], [-24, 10], [-38, 10], [-31, 0]] },
+  "dustDeposit": "coat",
+  "comfort": { "tones": ["#ff4fa3", "#ff9a1f", "#2fb8ff"], "opacity": 0.16, "renderOrder": 40, "statsMs": 1000, "refreshMs": 1500 },
+  "air": { "tones": ["#c08bff", "#8a1cf5"], "opacity": [0.17, 0.19], "topShare": 0.1, "evenMin": 0.01, "evenPpm": 0.1, "lift": [-2, -8], "renderOrder": 44, "statsMs": 500, "refreshMs": 800, "peakGapM": 1, "peaks": 3,
+    "badge": { "widthPx": 420, "fontPx": 26, "smallPx": 20, "padPx": 12, "heightK": 0.052, "liftM": 0.16, "renderOrder": 50, "stack": 1.12, "bg": "rgba(16, 22, 36, 0.82)", "fg": "#ffffff", "tones": ["#2fbf71", "#c08bff", "#9b3dff"], "none": "#8b95a5" } },
+  "person": {
+    "sizes": { "stand": [0.5, 1.75, 0.3], "sit": [0.45, 1.3, 0.85], "sleep": [0.5, 0.28, 1.75] }, "seatY": 0.46, "matM": 0.06, "pitchM": 0.6, "bedTwoM": 1.4, "snapM": 0.7, "torsoM": 0.24, "pillowM": 0.08,
+    "clothes": ["#3f6fb5", "#b5533f", "#4f8a5b", "#8a5fa8", "#c08a3a", "#3f8f95"], "legs": "#39424f", "skin": "#d9a27e", "hair": "#2d221b", "shoes": "#20242b", "blanket": "#7d8fb3", "mat": "#8f6b56", "chair": "#a87c4f"
+  },
+  "display": { "scalar": "slice", "flow": "arrows", "isoTempC": 18, "isoPm25": -1, "isoHot": true, "isoCold": true, "deposit": "off", "depositSpan": "now", "depositHot": true, "comfort": false, "air": false },
+  "volume": { "maxCells": 250000, "refreshMs": 66, "isoOpacity": 0.36, "rim": { "power": 3, "gain": 2.5, "max": 0.5, "back": 0.15 }, "isoGrow": 1.5, "isoMaxTriangles": 400000, "rangeSamples": 20000, "isoTemp": { "share": 0.1, "color": { "hot": "#e02a1c", "warm": "#f6a48c", "cold": "#1f4fd6", "cool": "#9cbcf4" }, "opacity": { "hot": 0.14, "warm": 0.06, "cold": 0.14, "cool": 0.06 }, "renderOrder": 3 }, "isoDust": { "autoLevel": -1, "topShare": 0.1, "minSpan": 0.1, "fineSpan": 5, "maxShade": 0.7 } },
+  "motion": { "minPace": 0.1, "scalePace": { "hour": 3, "day": 6, "week": 9 } },
+  "particles": { "count": { "low": 1200, "medium": 2400, "high": 3600, "ultra": 3600 }, "lifeS": [3, 7], "trailS": 1.1, "widthM": 0.011, "minLenM": 0.025, "maxLenM": 0.6, "minSpeed": 0.004, "spawnBias": 0.12, "spawnTries": 6, "near": { "refM": 6, "min": 0.15, "moveM": 0.01 }, "sourceShare": 0.25 },
+  "deposit": { "wholeFromMgM2": 100, "wallShow": 1.5, "alpha": [0.35, 0.85], "shade": [0.1, 1], "liftM": 0.004, "percentile": 0.02, "minSpanMgM2": 0.0001, "refreshMs": 1500, "rayCells": 1.6, "rayBack": 1, "subM": 0.04, "subMax": 4, "sliceMs": 12, "minCos": 0.5, "renderOrder": 1, "nowDaysPerS": 1, "hot": { "share": 0.1, "color": "#ff2020", "opacity": [0.3, 0.85], "rate": 1.2, "offset": -4, "peaks": 3, "gapM": 1, "stack": 1.15, "markerH": 0.02, "dotH": 0.009, "liftM": 0.03, "fontPx": 22, "padPx": 5, "font": "bold {px}px system-ui, sans-serif", "bg": "#d01818", "fg": "#ffffff", "halo": "rgba(0, 0, 0, 0.7)" }, "spanS": { "now": 0, "day": 86400, "week": 604800, "month": 2592000 }, "coatColor": "#a59d8f", "coatAlpha": [0, 0.9], "coatGamma": 0.6, "grain": 140, "grainMix": 0.45 },
+  "scaleLimits": { "temperature": [-40, 100], "velocity": [0, 10], "dust": [0, 1000] },
+  "scaleStep": { "temperature": 0.5, "velocity": 0.05, "dust": 5 },
+  "field": {
+    "refreshMs": 20, "opacity": 0.85, "dustMinAlpha": 0.3, "percentile": 0.02, "minSpan": { "temperature": 1, "velocity": 0.05, "dust": 10 },
+    "renderScale": { "low": 0.5, "medium": 0.75, "high": 1, "ultra": 1 }, "arrows": { "low": 500, "medium": 1000, "high": 2000, "ultra": 2000 }, "arrow": { "spacingPerM": 0.04, "spacingM": [0.06, 0.9], "length": 1.1, "shaft": 0.05, "head": 0.16, "headAt": 0.58, "segments": 14, "opacity": 0.95, "minLen": 0.2, "lifeS": [2.5, 5], "fadeS": 0.5, "spawnTries": 6, "maxSmooth": 0.15 }
+  },
+  "look": {
+    "anisotropy": 8,
+    "roughness": { "plain": 0.8, "ceiling": 0.95 },
+    "bump": { "rug": 4 },
+    "pbr": {
+      "surfaces": {
+        "brick": { "tileM": 1.4, "bump": 1, "rough": 1, "gloss": 1 }, "concrete": { "tileM": 2.71, "bump": 1, "rough": 1, "gloss": 1 }, "drywall": { "tileM": 3, "bump": 0.8, "rough": 1.3, "gloss": 1 }, "wood": { "tileM": 1.5, "bump": 1, "rough": 0.8, "gloss": 1 },
+        "laminate": { "tileM": 1.7, "bump": 0.7, "rough": 1, "gloss": 0.34 }, "marble": { "tileM": 1.5, "bump": 0.4, "rough": 0.45, "gloss": 0.1 }, "tile": { "tileM": 3, "bump": 0.7, "rough": 0.7, "gloss": 0.26 }, "polished": { "tileM": 2, "bump": 0.6, "rough": 0.7, "gloss": 0.3 }
+      },
+      "dyed": { "leather": { "tileM": 0.4, "bump": 0.8, "rough": 0.8 }, "fabric": { "tileM": 0.264, "bump": 1, "rough": 1.1 }, "oak": { "tileM": 1.83, "bump": 0.5, "rough": 0.95 } }
+    },
+    "night": 0.38,
+    "sun": { "color": "#fff1dc", "warm": "#ffb37a", "intensity": 1.9, "dir": [0.45, 1, 0.3], "shadowPx": 1024, "radius": 4, "bias": -0.0004, "normalBias": 0.025 },
+    "beam": { "intensity": 3.4, "shadowPx": 2048, "biasM": 0.006, "normalBias": 0.02, "groundM": 45, "key": 0.3 },
+    "effects": { "bloom": [0.28, 0.45, 1.25], "soft": 0.9, "shoulder": 0.45, "flare": { "strength": 0.6, "threshold": 0.6, "samples": 5, "spacing": 0.24, "fade": 22, "down": 4 }, "shaft": { "steps": 24, "scale": 0.5, "gain": 0.08, "field": 0.2, "haze": 2, "g": 0.55 }, "mirror": { "scale": 0.5, "f0": 0.04, "gain": 1.3, "blur": 0.55 } },
+    "fill": { "color": "#f2ebe0", "intensity": 0.8, "dir": [-0.5, -0.6, -0.4] },
+    "hemi": { "sky": "#f3f0ea", "ground": "#a89886", "intensity": 1.25 },
+    "env": 0.3
+  },
+  "render": {
+    "texturePx": 1024,
+    "tileM": { "brick": [0.52, 0.3], "concrete": [2.4, 1.2], "drywall": [1, 1], "wood": [1.2, 0.6] },
+    "cutStubM": 0.05,
+    "frameM": 0.05,
+    "sashM": 0.04,
+    "sashMaxM": 0.9,
+    "sillOutM": 0.06,
+    "swingDeg": 80
+  }
+}

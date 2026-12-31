@@ -1,0 +1,100 @@
+.viewport-wrap { --dock: 10px; overflow: hidden; }
+.viewport-wrap:has(.env-dock.open) { --dock: 100px; }
+.viewport-wrap .view-note { bottom: calc(10px + var(--dock)); transition: bottom 0.4s cubic-bezier(0.3, 1.2, 0.5, 1); }
+.env-dock { position: absolute; left: 50%; bottom: 0; z-index: 5; width: max-content; max-width: calc(100% - 24px); transform: translate(-50%, calc(100% - 18px)); transition: transform 0.45s cubic-bezier(0.3, 1.2, 0.5, 1); pointer-events: none; }
+.env-dock.open { transform: translate(-50%, -6px); }
+.env-dock svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.env-handle { display: flex; align-items: center; justify-content: center; gap: 8px; width: 96px; height: 18px; margin: 0 auto; padding: 0; border: 1px solid var(--border); border-bottom: none; border-radius: 10px 10px 0 0; background: var(--surface); color: var(--muted); cursor: pointer; pointer-events: auto; touch-action: none; }
+.env-handle:hover { color: var(--accent); }
+.env-handle svg { width: 12px; height: 12px; }
+.env-chevron { transition: transform 0.3s; }
+.open .env-chevron { transform: rotate(180deg); }
+.env-body { padding: 8px 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: 0 6px 24px var(--shadow); visibility: hidden; transition: visibility 0s 0.45s; pointer-events: auto; overflow: auto hidden; }
+.open .env-body { visibility: visible; transition-delay: 0s; }
+.env-scenes, .env-seasons { display: grid; grid-template-columns: 32px 32px; gap: 4px; align-content: center; }
+.env-scene, .env-season { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 9px; }
+.env-scene svg, .env-season svg { width: 18px; height: 18px; }
+.env-scene.blizzard svg { color: var(--env-snow); }
+.env-scene.heat svg { color: var(--env-sun); }
+.env-scene.calm svg { color: var(--env-moon); }
+.env-scene.dust svg { color: var(--env-dust); }
+.env-scene[aria-pressed='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.env-gauges { display: flex; align-items: center; gap: 12px; width: max-content; }
+.env-gauge { display: flex; align-items: center; gap: 6px; }
+.env-gauge + .env-gauge { padding-left: 12px; border-left: 1px solid var(--border); }
+.env-scenes.env-gauge { display: grid; gap: 4px; }
+.env-ends { display: flex; flex-direction: column; align-items: center; justify-content: space-between; width: 46px; height: 70px; color: var(--muted); }
+.env-ends > svg { flex: none; width: 17px; height: 17px; }
+.env-value { width: 100%; text-align: center; }
+.env-dock .env-entry { display: block; width: 100%; height: 18px; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text); font-size: 15px; font-weight: 600; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; cursor: text; }
+.env-dock .env-entry:hover { border-color: var(--border); background: var(--env-track); }
+.env-dock .env-entry:focus { border-color: var(--accent); background: var(--bg); outline: none; }
+.env-day-dial { display: grid; justify-items: center; }
+.env-day-dial > * { grid-area: 1 / 1; }
+.env-dock .env-clock { position: relative; align-self: end; width: 42px; height: 16px; margin-bottom: 11px; font-size: 12px; line-height: 14px; }
+.env-dock .env-clock:not(:hover, :focus) { color: #fff; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 0 4px #000; }
+.env-hint { position: absolute; margin: 0; left: 50%; bottom: calc(100% + 6px); padding: 3px 10px; transform: translateX(-50%); border: 1px solid var(--warn); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 12px; white-space: nowrap; }
+.env-ends small { display: block; color: var(--muted); font-size: 10px; font-weight: 400; line-height: 11px; }
+.env-ends .env-grain, .env-ends > svg path[transform] { fill: currentColor; stroke: none; }
+.env-grip { cursor: grab; touch-action: none; user-select: none; }
+.env-grip:active { cursor: grabbing; }
+.env-dial { position: relative; width: 72px; height: 72px; border-radius: 50%; }
+.env-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.env-temp .env-thermo { --tone: color-mix(in oklab, var(--env-hot) calc(var(--heat) * 100%), color-mix(in oklab, var(--env-snow) calc(var(--frost) * 100%), var(--env-mild))); }
+.env-sticker { display: grid; place-items: center; width: 26px; height: 22px; padding: 0; border: none; background: none; }
+.env-sticker svg { width: 22px; height: 22px; }
+.env-sun { color: var(--env-sun); transform: scale(calc(0.72 + 0.42 * var(--heat))); transition: transform 0.4s; }
+.env-sun circle { fill: currentColor; }
+.env-snow { color: var(--env-snow); transform: scale(calc(0.68 + 0.42 * var(--frost))); transition: transform 0.4s; }
+.env-thermo { --tone: var(--accent); position: relative; width: 30px; height: 62px; }
+.env-thermo::before { content: ''; position: absolute; inset: -4px 11px; border-radius: 4px; background: var(--env-track); }
+.env-thermo::after { content: ''; position: absolute; left: 22px; top: 0; bottom: -1px; width: 5px; background: repeating-linear-gradient(to bottom, var(--muted) 0 1px, transparent 1px 25%); opacity: 0.6; }
+.env-thermo-fill { position: absolute; left: 11px; right: 11px; bottom: -4px; height: calc(var(--share) * 100% + 4px); border-radius: 4px; background: var(--tone); transition: height 0.35s, background-color 0.35s; }
+.env-thermo-knob { position: absolute; left: 7px; bottom: calc(var(--share) * 100% - 8px); z-index: 1; width: 16px; height: 16px; border: 3px solid var(--tone); border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 40%); transition: bottom 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), border-color 0.35s; }
+.env-day .env-thermo { --tone: var(--env-overcast); }
+.env-wind .env-thermo { --tone: var(--env-wind); }
+.env-dust .env-thermo { --tone: var(--env-dust); }
+.env-grip:active .env-thermo-fill, .env-grip:active .env-thermo-knob, .env-grip:active .env-arm { transition-duration: 0.06s; }
+
+.env-dial .env-sky { fill: color-mix(in oklab, var(--env-overcast) calc(var(--cloud) * var(--light) * 70%), color-mix(in oklab, var(--env-dusk) calc(var(--dusk) * 70%), color-mix(in oklab, var(--env-day) calc(var(--light) * 100%), var(--env-night)))); stroke: none; transition: fill 0.4s; }
+.env-stars { fill: #fff; stroke: none; opacity: calc((1 - var(--light) * 1.4) * (1 - var(--cloud))); transition: opacity 0.4s; }
+.env-ground { fill: var(--env-grass); stroke: none; filter: brightness(calc(0.45 + 0.55 * var(--light))); transition: fill 0.4s, filter 0.4s; }
+.env-ground.snowy { fill: var(--env-snowfield); }
+.env-orbit { stroke: rgb(255 255 255 / 45%); stroke-width: 1.5; stroke-dasharray: 1 6; }
+.env-arm { transition: transform 0.6s cubic-bezier(0.3, 1.1, 0.5, 1); }
+.env-orb { fill: var(--env-sun); stroke: rgb(255 255 255 / 55%); stroke-width: 2; transition: fill 0.4s; }
+.env-orb.moon { fill: var(--env-moon); }
+.env-crater { fill: rgb(0 0 0 / 18%); stroke: none; transition: opacity 0.4s; }
+.env-house { fill: var(--env-house); stroke: none; }
+.env-window { fill: color-mix(in oklab, var(--env-day) calc(var(--light) * 100%), var(--env-lamp)); stroke: none; transition: fill 0.4s; }
+.env-clouds { fill: #fff; stroke: none; opacity: calc(var(--cloud) * (0.45 + 0.5 * var(--light))); transition: opacity 0.4s; }
+.env-heavy { opacity: calc(var(--cloud) * 2.5 - 1.5); }
+.env-season { color: var(--muted); transition: transform 0.2s; }
+.env-season[aria-pressed='true'] { transform: scale(1.12); border-color: currentColor; }
+.env-season.winter[aria-pressed='true'] { color: var(--env-snow); }
+.env-season.spring[aria-pressed='true'] { color: var(--env-grass); }
+.env-season.summer[aria-pressed='true'] { color: var(--env-sun); }
+.env-season.autumn[aria-pressed='true'] { color: var(--env-dusk); }
+
+.env-ring { stroke: var(--env-track); stroke-width: 9; }
+.env-tick { stroke: var(--muted); }
+.env-tick.north { stroke: var(--danger); stroke-width: 4; }
+.env-arrow { fill: var(--env-wind); stroke: var(--surface); }
+.env-gusts { stroke: var(--env-wind); stroke-dasharray: 10 8; opacity: calc(var(--gust) * 0.8); transition: opacity 0.4s; }
+.env-dial .env-rotor { stroke: none; fill: var(--text); pointer-events: none; }
+.env-rotor circle { fill: var(--env-wind); }
+
+.env-lens { overflow: hidden; border: 2px solid var(--env-track); background: color-mix(in oklab, var(--env-dust) calc(var(--haze) * 55%), var(--env-clear)); transition: background-color 0.4s; }
+.env-lens svg { fill: var(--env-grain); stroke: none; }
+.env-lens circle { transition: opacity 0.3s; }
+.viewport-wrap:fullscreen { width: 100%; height: 100%; background: var(--bg); }
+.viewport-wrap:fullscreen .toast { position: absolute; bottom: calc(24px + var(--dock)); z-index: 6; }
+.full-bar { position: absolute; left: 50%; top: 10px; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 5px 10px; transform: translateX(-50%); border: 1px solid var(--cube-edge); border-radius: 12px; background: color-mix(in srgb, var(--surface) 55%, transparent); color: var(--text); font-size: 13px; }
+.full-bar .group { display: flex; gap: 4px; padding-left: 8px; border-left: 1px solid var(--cube-edge); }
+.full-bar .icon-button:not([aria-pressed='true']) { background: transparent; border-color: var(--cube-edge); }
+.viewport-wrap:fullscreen :is(.full-bar, .view-tools, .env-handle) { transition: opacity 0.35s; }
+.viewport-wrap[data-idle] { cursor: none; }
+.viewport-wrap[data-idle] canvas { cursor: none !important; }
+.viewport-wrap[data-idle] :is(.full-bar, .view-tools, .env-handle) { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .env-dock, .env-dock *, .view-note { transition: none !important; } }
