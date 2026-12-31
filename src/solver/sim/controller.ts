@@ -148,8 +148,7 @@ export function createSim(host: SimHost): Sim {
     anchorFactor = 0;
     last = { real: performance.now(), sim: simTime, frames: host.frames(), stats: last.stats };
     while (mine === token && solver === active) {
-      const ui = host.getState();
-      const factor = SPEED[ui.stats.speed];
+      const ui = host.getState(), factor = SPEED[ui.stats.speed];
       let k = perSubmit;
       if (factor !== Infinity) {
         if (factor !== anchorFactor) { anchorFactor = factor; anchorReal = performance.now(); anchorSim = simTime; }
@@ -162,8 +161,10 @@ export function createSim(host: SimHost): Sim {
       const ms = await active.submitSteps(k);
       if (mine !== token || solver !== active) return;
       simTime += k * dt;
-      if (k === perSubmit) perSubmit = Math.max(1, Math.min(run.maxStepsPerSubmit, Math.round((k * run.submitTargetMs) / Math.max(ms, 0.05))));
+      // ms also holds the drawing of a frame (one per ~33 ms), so it is no reason to take fewer steps: grow slowly while frames keep pace, halve above the budget
+      if (k === perSubmit && ms <= run.submitTargetMs) perSubmit = Math.max(1, Math.min(run.maxStepsPerSubmit, Math.round((k * run.submitTargetMs) / Math.max(ms, 0.05))));
       else if (ms > run.submitBudgetMs) perSubmit = Math.max(1, Math.floor(perSubmit / 2));
+      else if (k === perSubmit && (ms <= run.frameMs || (ui.stats.fps < run.minFps && !ui.settings.eco))) perSubmit = Math.min(run.maxStepsPerSubmit, Math.max(1, perSubmit + (ms <= run.frameMs ? 1 : -1) * Math.ceil(perSubmit * run.grow)));
       const now = performance.now();
       if (now - last.real >= run.statsMs) {
         const [stats, flux] = await Promise.all([active.readStats(), link.read()]);

@@ -32,7 +32,7 @@
     "pCurtain": [0.9, 0.7], "pInf": [0.8, 0.4], "sourceShare": [0.5, 0.5], "sourceTopM": 0.5, "breathM": [0.75, 1.7]
   },
   "run": {
-    "halfFloat": true, "submitTargetMs": 16, "submitBudgetMs": 50, "maxStepsPerSubmit": 512, "statsMs": 250, "idleSleepMs": 8,
+    "halfFloat": true, "submitTargetMs": 16, "submitBudgetMs": 50, "frameMs": 34, "minFps": 29, "grow": 0.1, "maxStepsPerSubmit": 512, "statsMs": 250, "idleSleepMs": 8,
     "convergeEps": 0.001, "convergeCount": 10, "uWarn": 0.2, "tBad": [-100, 200], "uBad": 1, "historyMax": 600, "checkpointS": 5, "maxRestores": 3, "card": { "route": "/__gpu", "pollMs": 2000, "smooth": 0.5, "maxFails": 3 }, "adapterRetry": { "tries": 8, "ms": 1500 }
   },
   "selftest": {
