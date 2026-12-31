@@ -6,6 +6,7 @@ Avval o'qiladi: CLAUDE.md (qoidalar), shu fayl, STATE.md (sanali tarix, cheklovl
 - AirFlow 3D: xonada issiq / sovuq havo va chang tarqalishining 3D simulyatsiyasi (Chrome / Edge, WebGPU). Papka: D:\AirFlow.
 - Stek: Vite, TS strict, React 18 (faqat src/ui), Three.js r0.180 WebGPU / TSL, WGSL LBM D3Q19, Vitest, ESLint.
 - 0-5 bosqichlar yopilgan, ish buyurtmachi so'rovlari bo'yicha. CONTRACT_VERSION = 29. `npm run check`: 205 test, hammasi o'tadi.
+- GitHub (2027-01-01): ochiq ombor https://github.com/Fayzullo-arch/airflow-3d, sayt https://fayzullo-arch.github.io/airflow-3d/ (main ga push bo'lsa o'zi yig'iladi). Push faqat buyurtmachi aytganda. docs/ dagi yangi rasm yuklanishi uchun .gitignore ga `!docs/nom.png` qo'shiladi.
 
 ## 2. Qoidalar (qisqa)
 - Javob o'zbekcha, boshida `BOSQICH 5 · CONTRACT_VERSION 29`. Mavhum joyda 2-4 variant (tavsiya birinchi).
