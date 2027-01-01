@@ -2,6 +2,8 @@
 
 A 3D simulator of how warm and cool air moves in a room, where dust travels and settles, and where the air gets stale. It runs in the browser; everything is calculated on the graphics card with WebGPU.
 
+**Model the room you live in, check how the air circulates in it, and find the best places for your furniture and appliances.**
+
 ## What it is for
 
 - **Checking the air circulation of a room:** where the air moves, where it stands still, where it is too cold or too warm, where drafts come from.
