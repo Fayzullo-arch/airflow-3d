@@ -1,7 +1,7 @@
 import { BufferGeometry, Color, DynamicDrawUsage, Float32BufferAttribute, LineBasicMaterial, LineSegments, Vector3, type Camera, type Group } from 'three/webgpu';
 import editor from '../../../config/editor.json';
 import { LIMITS, type Opening, type Project, type Selection } from '../../contracts';
-import { boundsOf, shapeToPoints, wallsOf, type Wall } from '../../geometry/shape';
+import { boundsOf, roomWalls, shapeToPoints, type Wall } from '../../geometry/shape';
 import { dec, t, toNumber } from '../../i18n';
 
 const cfg = editor.dims, KEYS = ['width', 'height', 'sill', 'side'] as const, EPS = 1e-4;
@@ -78,7 +78,7 @@ export function createDims(host: HTMLElement, view: Host, edit: (id: string, pat
     close();
     if (!key || !current || !track || !Number.isFinite(v) || input.value.trim() === '') return labels[key ?? 'width']?.focus();
     const { o, wall, roomH } = current, side = track.side ?? 'start', fit = (lim: readonly number[], hi: number) => [lim[0], Math.max(lim[0], Math.min(lim[1], hi))];
-    const range = key === 'width' ? fit(LIMITS.openingWidthM, side === 'end' ? o.offset + o.width : wall.length - o.offset) : key === 'height' ? fit(LIMITS.openingHeightM, roomH - o.sill) : key === 'sill' ? fit(LIMITS.sillM, roomH - o.height) : [0, Math.max(0, wall.length - o.width)];
+    const range = key === 'width' ? fit(LIMITS.openingWidthM, side === 'end' ? o.offset + o.width - wall.from : wall.to - o.offset) : key === 'height' ? fit(LIMITS.openingHeightM, roomH - o.sill) : key === 'sill' ? fit(LIMITS.sillM, roomH - o.height) : side === 'start' ? [wall.from, Math.max(wall.from, wall.to - o.width)] : [wall.length - wall.to, Math.max(wall.length - wall.to, wall.length - wall.from - o.width)];
     const fixed = clamp(v, range), patch: Partial<Opening> = {};
     if (key === 'width') Object.assign(patch, { width: fixed, offset: side === 'end' ? o.offset + o.width - fixed : o.offset });
     if (key === 'height') patch.height = fixed;
@@ -99,7 +99,7 @@ export function createDims(host: HTMLElement, view: Host, edit: (id: string, pat
   return {
     sync(project, selection) {
       const o = selection.type === 'opening' ? project.openings.find((item) => item.id === selection.id) : undefined;
-      const walls = wallsOf(shapeToPoints(project.room.shape)), wall = o && walls[o.wall];
+      const walls = roomWalls(project.room), wall = o && walls[o.wall];
       if (!o || !wall) {
         anchors = {};
         current = track = null;

@@ -90,6 +90,34 @@ fn main(@builtin(global_invocation_id) g: vec3u) {
   }
 }`;
 
+// Scan for the conclusion: a = mean (|u|, |u|^2, T), share of fluid cells; u = mean temperature of the solid surface cells, 1 if there are any
+export const SCAN_WGSL = `
+struct Cell { a: vec4f, u: vec4f }
+@group(0) @binding(1) var<storage, read> flags: array<u32>;
+@group(0) @binding(2) var<storage, read> cs: array<vec4f>;
+@group(0) @binding(3) var<storage, read_write> cells: array<Cell>;
+@group(0) @binding(4) var<uniform> vp: vec4u;
+@group(0) @binding(5) var<storage, read> tin: array<f32>;
+${K_WGSL}
+fn open(x: u32, y: u32, z: u32) -> bool { return x < k.dims.x && y < k.dims.y && z < k.dims.z && fluid(flags[at(x, y, z)]); }
+@compute @workgroup_size(4, 4, 4)
+fn main(@builtin(global_invocation_id) g: vec3u) {
+  if (any(g >= vp.xyz)) { return; }
+  var v = vec3f(0.0);
+  var s = vec2f(0.0);
+  var n = 0.0;
+  var all = 0.0;
+  for (var dz = 0u; dz < vp.w; dz++) { for (var dy = 0u; dy < vp.w; dy++) { for (var dx = 0u; dx < vp.w; dx++) {
+    let q = g * vp.w + vec3u(dx, dy, dz);
+    if (any(q >= k.dims.xyz)) { continue; }
+    let i = at(q.x, q.y, q.z);
+    all += 1.0;
+    if (fluid(flags[i])) { if (cs[i].w > 0.0) { v += cs[i].xyz; n += 1.0; } continue; }
+    if (open(q.x + 1u, q.y, q.z) || open(q.x - 1u, q.y, q.z) || open(q.x, q.y + 1u, q.z) || open(q.x, q.y - 1u, q.z) || open(q.x, q.y, q.z + 1u) || open(q.x, q.y, q.z - 1u)) { s += vec2f(tin[i], 1.0); }
+  } } }
+  cells[g.x + vp.x * (g.y + vp.y * g.z)] = Cell(vec4f(v / max(n, 1.0), n / max(all, 1.0)), vec4f(s.x / max(s.y, 1.0), min(s.y, 1.0), 0.0, 0.0));
+}`;
+
 // Volume: vp = coarse grid (cx, cy, cz) and factor f; a = (max DR %, max dT K, max coldness K, solid 1), u = 0
 export const VOLUME_WGSL = `
 struct Cell { a: vec4f, u: vec4f }

@@ -3,6 +3,7 @@ import { LIMITS, type CeilingShape, type FloorKind, type Room, type RoomShape, t
 import { dec, t } from '../../i18n';
 import { Card, InspectorFrame, LENGTH_RANGE, SelectField } from '../controls/fields';
 import { NumberField } from '../controls/NumberField';
+import { CornerCard } from '../corners/CornerCard';
 import { useActions, useUiState } from '../hooks';
 
 const KINDS: ShapeKind[] = ['rect', 'L', 'T', 'octagon'];
@@ -60,6 +61,7 @@ export function RoomInspector() {
           unit={t('unit.m')} onChange={(wallThickness) => updateRoom({ wallThickness })}
         />
       </Card>
+      <CornerCard />
       <Card id="room.ceiling" title={t('ceiling.title')} icon="ceiling">
         <SelectField
           label={t('ceiling.shape')} value={ceiling.kind} options={CEILINGS.map((k) => ({ value: k, label: t(`ceiling.${k}`) }))}

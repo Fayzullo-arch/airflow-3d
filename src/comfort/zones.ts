@@ -6,7 +6,7 @@ import type { VolumeRequest, VolumeResult } from '../app/volumeWorker';
 import type { Store } from '../project/store';
 import { createIsoLayer } from '../render/field/surfaceLayers';
 import type { View } from '../render/view';
-import { createComfort } from '../solver/comfort/comfort';
+import { createComfort, type ComfortVolume } from '../solver/comfort/comfort';
 import { comfortRef } from '../solver/comfort/ref';
 import type { VoxelMeta } from '../voxel/voxelizer';
 
@@ -14,6 +14,8 @@ export interface Zones {
   setGrid(meta: VoxelMeta): void;
   tick(): void;
   sync(state: UiState): void;
+  scan(maxCells: number): Promise<ComfortVolume | null>; // means for the conclusion
+  averagedS(): Promise<number>; // how long the means have been collected, read from the GPU now
   check(): Promise<{ gpu: unknown; cpu: unknown } | null>;
 }
 
@@ -69,9 +71,13 @@ export function createZones(device: GPUDevice, view: View, store: Store): Zones 
       lastVolume = performance.now();
       void refresh();
     },
+    scan: (maxCells) => comfort.volume(maxCells, true),
+    averagedS: async () => (await comfort.stats())?.averagedS ?? 0,
     async check() {
-      const f = await comfort.fields();
-      return f && { gpu: f.stats, cpu: comfortRef(f.flags, f.cs, f.levels) };
+      const f = await comfort.fields(), s = await comfort.volume(Infinity, true);
+      let scan = 0; // largest difference between the scan and the same cells read directly
+      if (f && s) for (let i = 0; i < f.flags.length; i++) for (let a = 0; a < 3; a++) scan = Math.max(scan, Math.abs(s.data[8 * i + a] - ((f.flags[i] & 7) === 0 && f.cs[4 * i + 3] > 0 ? f.cs[4 * i + a] : 0)));
+      return f && { gpu: f.stats, cpu: comfortRef(f.flags, f.cs, f.levels), scan: s && { maxDiff: scan, cells: s.data.length / 8, air: s.data.reduce((n, v, i) => n + (i % 8 === 3 ? v : 0), 0) } };
     },
   };
 }

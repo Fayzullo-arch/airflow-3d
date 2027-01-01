@@ -4,7 +4,7 @@ import type { TemplateKind } from '../../contracts';
 import { t } from '../../i18n';
 import { useActions } from '../hooks';
 
-const CARDS: ('empty' | TemplateKind)[] = ['empty', 'living', 'bedroom', 'kitchen'];
+const CARDS: ('empty' | TemplateKind)[] = ['empty', 'living', 'bedroom', 'kitchen', 'corridor', 'octagon', 'rounded', 'dome'];
 const CLOSE = 'M6 6l12 12M18 6 6 18';
 const picture = (id: string) => `${import.meta.env.BASE_URL}assets/templates/${id}.webp`;
 
@@ -32,6 +32,7 @@ export function TemplateDialog({ onClose }: { onClose(): void }) {
           <h2 id="template-title">{t('template.title')}</h2>
           <button type="button" className="icon-button" aria-label={t('template.close')} title={t('template.close')} onClick={close}><svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={CLOSE} /></svg></button>
         </header>
+        <p className="readout"><strong>{t('template.about')}</strong></p>
         <p className="readout">{t('template.lead')}</p>
         <ul>
           {CARDS.map((id) => {

@@ -2,7 +2,7 @@ import physics from '../../../config/physics.json';
 import type { ComfortStats } from '../../contracts';
 import { LbmSolver, type SolverExtra } from '../lbm/solver';
 import type { ComfortLevels } from './ref';
-import { ACC_WGSL, STATS_WGSL, VOLUME_WGSL } from './wgsl';
+import { ACC_WGSL, SCAN_WGSL, STATS_WGSL, VOLUME_WGSL } from './wgsl';
 
 const cfg = physics.comfort, STRIDE = 32, MAX_U32 = 0xffffffff;
 export interface ComfortGrid { dx: number; originY: number }
@@ -11,7 +11,7 @@ export interface Comfort {
   setGrid(grid: ComfortGrid): void;
   reset(): void;
   stats(): Promise<ComfortStats | null>;
-  volume(maxCells: number): Promise<ComfortVolume | null>;
+  volume(maxCells: number, scan?: boolean): Promise<ComfortVolume | null>; // scan: means and surface temperatures instead of the zones
   fields(): Promise<{ flags: Uint32Array; cs: Float32Array; stats: ComfortStats; levels: ComfortLevels } | null>;
 }
 
@@ -19,7 +19,7 @@ const toFloat = (bits: number) => new Float32Array(new Uint32Array([bits]).buffe
 
 export function createComfort(device: GPUDevice): Comfort {
   const pipe = (code: string) => device.createComputePipeline({ layout: 'auto', compute: { module: device.createShaderModule({ code }), entryPoint: 'main' } });
-  const pipes = { acc: pipe(ACC_WGSL), stats: pipe(STATS_WGSL), volume: pipe(VOLUME_WGSL) };
+  const pipes = { acc: pipe(ACC_WGSL), stats: pipe(STATS_WGSL), volume: pipe(VOLUME_WGSL), scan: pipe(SCAN_WGSL) };
   const read = GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST;
   let levels: ComfortLevels | null = null, grid: ComfortGrid | null = null, live: { solver: LbmSolver; cs: GPUBuffer; k: GPUBuffer } | null = null;
   let statBusy = false, volBusy = false, vol: { cells: GPUBuffer; stage: GPUBuffer; vp: GPUBuffer } | null = null;
@@ -116,7 +116,7 @@ export function createComfort(device: GPUDevice): Comfort {
       const r = await stats();
       return r && statsOf(r.values);
     },
-    async volume(maxCells) {
+    async volume(maxCells, scan = false) {
       if (volBusy || !live || !grid) return null;
       volBusy = true;
       const { solver, cs, k } = live, [nx, ny, nz] = solver.setup.dims;
@@ -129,7 +129,8 @@ export function createComfort(device: GPUDevice): Comfort {
       const { cells, stage, vp } = vol;
       device.queue.writeBuffer(vp, 0, new Uint32Array([...dims, factor]));
       const encoder = device.createCommandEncoder();
-      run(encoder, pipes.volume, [k, solver.current().flags, cs, cells, vp], dims.map((n) => Math.ceil(n / 4)) as [number, number, number]);
+      const cur = solver.current();
+      run(encoder, scan ? pipes.scan : pipes.volume, [k, cur.flags, cs, cells, vp, ...(scan ? [cur.t] : [])], dims.map((n) => Math.ceil(n / 4)) as [number, number, number]);
       encoder.copyBufferToBuffer(cells, 0, stage, 0, bytes);
       device.queue.submit([encoder.finish()]);
       try {

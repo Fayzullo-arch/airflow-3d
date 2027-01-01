@@ -3,11 +3,12 @@ import { Color, MOUSE, PerspectiveCamera, Quaternion, Vector3, type Scene } from
 import editor from '../../../config/editor.json';
 import type { Project, Vec3 } from '../../contracts';
 import { houseBox } from '../../annex/plan';
+import { boundsOf, shapeToPoints } from '../../geometry/shape';
 import { live, t } from '../../i18n';
 import { createCompass } from './compass';
 
 export type ViewKind = 'top' | 'side' | 'orbit';
-export interface CameraRig { camera: PerspectiveCamera; controls: OrbitControls; setView(kind: ViewKind, instant?: boolean): void; fit(): void; look(from: Vec3, to: Vec3): void; sync(now: number): boolean; dispose(): void }
+export interface CameraRig { camera: PerspectiveCamera; controls: OrbitControls; setView(kind: ViewKind, instant?: boolean): void; fit(): void; look(from: Vec3, to: Vec3): void; frame(dir: Vec3, reach: number): [Vec3, Vec3]; sync(now: number): boolean; dispose(): void }
 type Tween = { t0: number; from: Vector3; turn: Quaternion; target0: Vector3; target1: Vector3; dist0: number; dist1: number };
 
 const c = editor.camera, FLIP = [1, -1, 1];
@@ -91,7 +92,7 @@ export function createCameraRig(host: HTMLElement, canvas: HTMLCanvasElement, sc
   tool('zoomOut', () => zoom(1 / c.zoomStep));
   tool('fit', fit);
   const toggleFull = () => void (document.fullscreenElement ? document.exitFullscreen() : (host.closest('.viewport-wrap') ?? host).requestFullscreen()).catch(() => undefined);
-  const fullIcon = tool('full', toggleFull);
+  const fullIcon = document.fullscreenEnabled ? tool('full', toggleFull) : () => undefined; // iPhone has no full screen for a part of a page
   const onFull = () => fullIcon(document.fullscreenElement?.contains(host) && document.fullscreenElement !== document.documentElement ? 'exitFull' : 'full');
   const onKey = (event: KeyboardEvent) => {
     if (event.code !== editor.fullscreen.key || event.repeat || event.ctrlKey || event.altKey || event.metaKey || (event.target as HTMLElement).closest('input:not([type=range]):not([type=checkbox]), select, textarea')) return;
@@ -156,6 +157,10 @@ export function createCameraRig(host: HTMLElement, canvas: HTMLCanvasElement, sc
     camera,
     controls,
     setView, fit,
+    frame(dir, reach) { // camera point and target that show our own room from a direction
+      const b = boundsOf(shapeToPoints((projectOf() as Project).room.shape)), to: Vec3 = [(b.minX + b.maxX) / 2, editor.report.lookY, (b.minZ + b.maxZ) / 2], far = Math.hypot(b.maxX - b.minX, b.maxZ - b.minZ) * reach / Math.hypot(...dir);
+      return [dir.map((v, a) => to[a] + v * far) as Vec3, to];
+    },
     look(from, to) { const target = new Vector3(...to), dir = new Vector3(...from).sub(target); go(dir, target, dir.length(), true); },
     sync(now) {
       if (tween) {

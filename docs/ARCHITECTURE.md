@@ -22,10 +22,11 @@ UI (React, src/ui)  <->  UiBridge (src/contracts.ts)  <->  store (src/project)
 
 | Folder | Contents |
 |---|---|
-| `src/geometry` | room shapes and ceilings, openings, objects, collisions, `validateProject` |
+| `src/geometry` | room shapes, rounded corners (`outlineOf`, `roomWalls`) and ceilings, openings, objects, collisions, `validateProject` |
 | `src/project` | pure edits, the store (undo, history, clock, scale, probe), file format and CSV report |
 | `src/templates` | builds the furnished rooms from `config/templates.json` |
 | `src/placement` | size variants of furniture, snapping to walls, corners and tables |
+| `src/corners` | setting corner radii: moves furniture out of the corner, limits the radius; the small plan for the panel |
 | `src/kitchen` | kitchen units: layout and fitting them to a wall |
 | `src/people` | body size, mouth position, heat, seats on furniture |
 | `src/annex`, `src/zones` | neighboring room and stairs: placement, two-layer air balance, CO₂ and age of air |
@@ -38,9 +39,11 @@ UI (React, src/ui)  <->  UiBridge (src/contracts.ts)  <->  store (src/project)
 | `src/solver/sim` | controller, GPU reader (sections, cells, coarse volume), self tests |
 | `src/solver/{walls,fans,zone,air,comfort,carry}` | wall layers; fans and the ventilation network; link to the neighboring room; CO₂ and age; ISO 7730 averages; moving the state to a new grid |
 | `src/air`, `src/comfort` | fog zones and labels for unhealthy air and discomfort |
+| `src/report` | the "Conclusion" button: `calc` (stay time, scan of the places, hidden drafts; pure), `fog` (colored fog of the harmful places: `harm.ts` pure, `puffs.ts` soft clouds, `worker.ts` does the whole judgement in a Web Worker), `rating` (energy, air and dust in percent, points out of 10; pure), `flow` (`streams.ts` traces lines along the air flow, `ribbons.ts` draws them as arrows), `legend` (strip below a picture), `draw` (marks in the 3D view, texts, the picture to save), `report.ts` (runs the calculation long enough, reads the fields, takes three pictures) |
+| `src/recover` | after a failure of the graphics driver: loads the page again once and finishes an interrupted conclusion |
 | `src/app` | section and volume refresh, automatic quality, volume Worker (marching cubes) |
 | `src/render` | scene, models, materials, light, weather, camera, picking, field layers, post-processing |
-| `src/ui` | React panels: shell, inspectors, catalog, layers, simulation, outdoor panel, room panel, templates |
+| `src/ui` | React panels: shell, inspectors, catalog, layers, simulation, outdoor panel, room panel, templates, `report` (conclusion window), `phone` (layout for narrow touch screens) |
 | `src/i18n` | `t()`, number formats and the three dictionaries (English, Russian, Uzbek) |
 | `src/dev` | mock bridge and WebGPU probe pages |
 | `scripts` | asset preparation, test browser, graphics card load for the dev server |

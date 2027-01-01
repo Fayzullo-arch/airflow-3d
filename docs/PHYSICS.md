@@ -151,3 +151,25 @@ These cases check the solver against published solutions. The results have **not
 - Link to the 3D run: the lower and upper half of the open door and the stair hole are ports with the temperature, dust and CO₂ of the neighboring layer, rho_w = 1 + 3 [g_lat beta (T_k − T_ref)(y − y_ref) + h_k]. The flow is collected from the 3D run by continuity every 2 steps and given to the neighboring room, so air and heat are conserved in both rooms.
 - Pressure p of the neighboring room: net flow from outside = net flow passed to the main room, smoothed over 3 s; excess flow is stopped with the inertia I = 0.9 / sqrt(A). The initial p, the gap under a closed door and duct draft come from the ventilation network of section 4 (every room is a node).
 - Stairs: straight 0.9 × 3.2 m, quarter-turn 2.4 × 2.4 m, spiral d = 1.6 m; the steps are solid cells, the hole is 2.0–3.1 m². Checks: a 0.8 × 2.1 m door passes 540 m³/h (two-layer formula: 580); the stair hole on an 8 cm grid passes 0.6–0.7 of Epstein's flow (the steps block part of it). Energy error of the neighboring room < 3 %.
+
+## 12. Stay time and harm ("Conclusion")
+
+Numbers: `config/physics.json` "stay", `config/editor.json` "report"; code: `src/report`. The stay time is the number of hours until the first of five effects reaches its limit, if the air stays as it is now. This is an estimate from standards, not medical advice, and it has not been tested on people.
+
+- Cold / heat: ISO 7730 heat balance L (W/m²), PMV = (0.303 e^(−0.036 M) + 0.028) L. Mean radiant temperature comes from the surfaces around the body (96 rays). M = 1.2 / 1.0 / 0.7 met for standing / sitting / lying [~]. Clothing in winter 1 / 1 / 3 clo (with a blanket; Lin, Deng 2008: 0.9–4.9), in summer 0.5 / 0.5 / 1.5 [~], linear between 10 and 20 °C outdoors; humidity 40 % [~]. The body balances |PMV| ≤ 0.5 by itself [~]; the rest gives t = 40 W h/m² / (|L| − L_0.5), the heat debt limit of ISO 11079 (144 kJ/m²).
+- Draft: t = 8 h × DR_limit / DR with DR_limit = 20 / 10 / 10 % [~]. No standard gives a limit in hours. DR is the largest of ankles, waist and neck (section 8).
+- CO₂: x(t) = (x0 e^(−kt) + G (1 − e^(−kt)) / k) × local / mean age of air (kept within 0.5–2), limit 1220 ppm (section 9). G comes from the people in the room, or from one person if it is empty. k is the flow from outside divided by the volume; once the air has been renewed one time it comes from the means of the run (section 9).
+- Dust: t = 15 µg/m³ × 16 m³ / (C × breathing rate), 0.72 / 0.258 / 0.276 m³/h (EPA 2011); 15 µg/m³ is the daily PM2.5 guideline of WHO 2021.
+- Stages: 0.5 / 1 / 2 of a limit used up. Places are checked every 0.25 m and ranked by the sum of the shares after 8 hours.
+- Hidden draft: DR 10–20 % (above 20 % it belongs to the draft zone of section 8). The source is found by following the flow backwards for up to 5 m [~]. The flow through gaps comes from the ventilation network of section 4.
+- Check: PMV is within 0.1 of 18 published ISO 7730 / ASHRAE 55 values (`tests/stay.test.ts`).
+
+## 13. Rating of the room, 10 points
+
+Numbers: `config/physics.json` "rating"; code: `src/report/rating`. The rating is meant for comparing rooms and layouts with each other; it is not an official standard or an energy certificate. Weights and the limits of the words are our own choice [~].
+
+- Total = (energy + air + dust) / 3, points = percent / 10. Every value = 100 × (0.7 × min(1, main part) + 0.3 × min(1, second part)). The space people use = air at y = 0.1–1.8 m. From 4 / 6 / 8 points: fair / good / excellent.
+- **Energy efficiency.** Main part = H_norm / H with H = Σ(U A) + rho c V max(k, n_need) / 3600 in W/K for the outer walls, windows and doors (U from section 4). Shared walls, the floor and the ceiling are left out because the model has no loss through them. H_norm is the same room with U = 0.28 for walls, 1.3 for windows, 1.8 W/(m² K) for doors (reference building, Annex 1 of the German [GEG](https://www.gesetze-im-internet.de/geg/anlage_1.html)) and the needed fresh air. Second part = share of the space people use that is not more than 1 K colder than the room mean (warmer, if it is hotter outdoors); 1 K is the operative temperature band of ISO 7730 category A. Heat that stays under the ceiling or behind furniture lowers it.
+- **Oxygen and air circulation.** Main part = k / n_need; k = exchange with outdoor air (section 12), n_need = max(0.5, G / (V × 800 ppm)) per hour (section 9: age of air 120 min, CO₂ +800 ppm; G from the people in the room). Second part = share of the space people use with a mean speed of at least 0.05 m/s, the lower limit in section 8; slower air counts as still [~].
+- **Dust does not build up.** Main part = removed / (removed + settled): removed = (k V + purifier flow) × mean PM10, settled = deposition during the run made for the conclusion (section 7), both in mg/h. Second part = min(1, 15 / PM2.5) at breathing height (WHO 2021 daily guideline, µg/m³).
+- Check: hand calculations in `tests/rating.test.ts`.

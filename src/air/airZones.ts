@@ -9,7 +9,7 @@ import type { Store } from '../project/store';
 import { createIsoLayer } from '../render/field/surfaceLayers';
 import { createBadges, type Badge } from '../render/people/badge';
 import type { View } from '../render/view';
-import { createAir, type AirRead } from '../solver/air/air';
+import { createAir, type AirRead, type AirVolume } from '../solver/air/air';
 import { grade, levelOf, o2Pct } from '../solver/air/ref';
 import { CELL, type VoxelGrid, type VoxelMeta } from '../voxel/voxelizer';
 import { peaksOf, peopleCells, worstLevels, type PersonCells } from './cells';
@@ -19,7 +19,8 @@ import { createExchange, mixedAge, type Means } from './forecast';
 
 const cfg = editor.air, lim = physics.airq;
 export const ageText = (min: number): string => (min < 90 ? t('air.minutes', { n: Math.round(min) }) : t('air.hours', { n: num(min / 60, 1) }));
-export interface AirZones { setGrid(grid: VoxelGrid, project: Project): void; tick(): void; sync(state: UiState): void; check(): Promise<unknown> }
+export interface AirSample { volume: AirVolume; room: { co2: number; ageS: number; k: number; peopleLh: number; volumeM3: number } } // room means, exchange 1/h
+export interface AirZones { sample(maxCells: number): Promise<AirSample | null>; setGrid(grid: VoxelGrid, project: Project): void; tick(): void; sync(state: UiState): void; check(): Promise<unknown> }
 
 export type Doors = () => { surface: number; id: string }[]; // faces where air from a neighboring room enters
 export function createAirZones(device: GPUDevice, view: View, store: Store, doors: Doors): AirZones {
@@ -107,6 +108,11 @@ export function createAirZones(device: GPUDevice, view: View, store: Store, door
   const restart = () => { clock = { clockS: 0, simS: 0 }; was = null; exchange.reset(); gases.clear(); gasClock = 0; };
 
   return {
+    async sample(maxCells) {
+      const volume = await air.volume(maxCells), { stats } = store.bridge.getState(), ach = stats.ach + through(stats.annexes ?? []);
+      const k = (stats.simTimeS * ach) / 3600 >= 1 ? exchange.now(ach).kCo2 * 3600 : ach; // the means of the run tell the exchange only after the air has been renewed once
+      return volume && { volume, room: { co2: was?.means.co2 ?? 0, ageS: was?.means.age ?? 0, k: Math.max(k, 1e-4), peopleLh: people.reduce((sum, p) => sum + p.co2Lh, 0), volumeM3: Math.max(volumeM3, 1e-9) } };
+    },
     setGrid(grid, next) {
       meta = grid.meta;
       people = peopleCells(grid, next);
@@ -134,7 +140,7 @@ export function createAirZones(device: GPUDevice, view: View, store: Store, door
       const live = state.stats.state === 'running' || state.stats.state === 'converged';
       if (running && !live && step > 0 && wanted) settle();
       running = live;
-      const need = state.display.air || state.project.objects.some(isPerson), moved = state.project !== project;
+      const need = state.display.air || state.report?.state === 'running' || state.project.objects.some(isPerson), moved = state.project !== project;
       project = state.project;
       if (need !== wanted) {
         wanted = need;

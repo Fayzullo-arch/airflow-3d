@@ -2,6 +2,9 @@
   "floor": { "plainColor": "#d9d4c7", "tileM": { "laminate": [1.2, 1.2], "marble": [1.2, 1.2], "tile": [0.6, 0.6], "concrete": [3, 3] } },
   "room": { "w": 4, "d": 5, "height": 2.7, "wallMaterial": "brick", "wallThickness": 0.3 },
   "env": { "outdoorTempC": -5, "indoorStartC": 20, "windSpeed": 2, "infiltrationAch": 0.5, "windDirDeg": 0, "hour": 13, "month": 1, "latitudeDeg": 41, "northDeg": 0, "cloud": 20, "pm25": 35, "pm10": 50, "indoorSource": { "on": false, "mgPerH": 0 } },
+  "shellPick": { "cells": 4 },
+  "phone": { "query": "(max-width: 1000px), (max-height: 500px)", "lowQuery": "(max-height: 500px)", "touchQuery": "(hover: none) and (pointer: coarse)", "hintKey": "airflow.touchHint", "quality": "low", "renderScale": 1, "tapPx": 12, "dragPx": 8 },
+  "rounding": { "segmentRad": 0.14, "touchM": 0.12, "gapM": 0.005, "stepM": 0.01, "planEdge": 0.14, "sliderCm": 5 },
   "ceiling": { "tray": { "rise": 0.3, "inset": 0.6 }, "dome": { "rise": 0.8 }, "cone": { "rise": 0.8 }, "riseM": [0.05, 2], "insetM": [0.1, 3], "sizeM": [0.3, 10], "sizeShare": { "tray": 0.7, "dome": 0.6, "cone": 0.6 }, "colors": ["#f3f1ec", "#fbf6e9", "#e6e2da", "#d8e3ec", "#e9dccf", "#dfe8dc", "#f2e3e3", "#c9c6c0"], "minTrayAreaM2": 0.5, "margin": 0.02, "segments": 64, "rings": 16 },
   "opening": {
     "window": { "width": 1.2, "height": 1.4, "sill": 0.9, "glazing": "double", "chambers": 3, "depthM": 0.06 },
@@ -160,6 +163,14 @@
     "sizes": { "stand": [0.5, 1.75, 0.3], "sit": [0.45, 1.3, 0.85], "sleep": [0.5, 0.28, 1.75] }, "seatY": 0.46, "matM": 0.06, "pitchM": 0.6, "bedTwoM": 1.4, "snapM": 0.7, "torsoM": 0.24, "pillowM": 0.08,
     "clothes": ["#3f6fb5", "#b5533f", "#4f8a5b", "#8a5fa8", "#c08a3a", "#3f8f95"], "legs": "#39424f", "skin": "#d9a27e", "hair": "#2d221b", "shoes": "#20242b", "blanket": "#7d8fb3", "mat": "#8f6b56", "chair": "#a87c4f"
   },
+  "report": {
+    "tileM": 0.25, "tileAreaM2": 40, "gapM": 1.1, "same": 0.1, "spread": 0.25, "zoneShare": 0.1, "harmH": 8, "earlyS": 1200, "maxCells": 160000, "pollMs": 250, "settleMs": 800,
+    "hidden": { "minTiles": 4, "max": 4, "farM": 5, "reachM": 0.3, "inwardM": 0.2 }, "leaks": { "max": 5, "minM3h": 0.5 },
+    "tones": { "best": "#2fd37a", "worst": "#ffc21a", "draft": "#19d9d0", "leak": "#ffffff" }, "causes": { "draft": "#ff4fa3", "cold": "#2f9dff", "heat": "#ff8a1f", "co2": "#9b5cff", "dust": "#c9a3ff" },
+    "fog": { "cellM": 0.16, "nodeM": 0.5, "nodeY": [0.6, 1.4], "bestShare": 0.1, "overShare": 0.25, "maxShare": 0.18, "minSpan": 0.15, "peakShare": 0.95, "minM2": 0.5, "radius": 1.9, "alpha": [0.02, 0.075], "pale": 0.6 }, "flow": { "gapM": 0.34, "minMs": 0.03, "lengthM": 1.5, "shortM": 0.3, "max": 220, "widthM": 0.022, "opacity": 0.85, "underFog": 0.55, "spanK": 1, "colors": ["#3d8bff", "#ffffff", "#ff7a1f"] },
+    "rating": { "levels": [4, 6, 8], "tones": ["#ff5d5d", "#ffb02e", "#8fd14f", "#2fd37a"] }, "legend": { "font": 0.021, "bg": "#101a2c", "fg": "#eef2fa" }, "fill": 0.42, "renderOrder": 46, "shot": [1200, 800], "shotPhone": [900, 700], "dir": [0.42, 1.25, 1], "reach": 1.45, "lookY": 0.9
+  },
+  "recover": { "key": "airflow.recover", "waitS": 10, "quietS": 300 },
   "start": { "template": "living", "selection": { "type": "openings", "kind": "all" }, "layers": { "temperature": true, "velocity": true, "dust": false }, "display": { "scalar": "iso", "flow": "particles", "isoHot": true, "isoCold": true, "comfort": true } },
   "display": { "scalar": "slice", "flow": "arrows", "isoTempC": 18, "isoPm25": -1, "isoHot": true, "isoCold": true, "deposit": "off", "depositSpan": "now", "depositHot": true, "comfort": false, "air": false },
   "volume": { "maxCells": 250000, "refreshMs": 66, "isoOpacity": 0.36, "rim": { "power": 3, "gain": 2.5, "max": 0.5, "back": 0.15 }, "isoGrow": 1.5, "isoMaxTriangles": 400000, "rangeSamples": 20000, "isoTemp": { "share": 0.1, "color": { "hot": "#e02a1c", "warm": "#f6a48c", "cold": "#1f4fd6", "cool": "#9cbcf4" }, "opacity": { "hot": 0.14, "warm": 0.06, "cold": 0.14, "cool": 0.06 }, "renderOrder": 3 }, "isoDust": { "autoLevel": -1, "topShare": 0.1, "minSpan": 0.1, "fineSpan": 5, "maxShade": 0.7 } },

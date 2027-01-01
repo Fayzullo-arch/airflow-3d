@@ -2,12 +2,12 @@ import editor from '../../config/editor.json';
 import { LIMITS, type Annex, type AnnexPlace, type NoticeCode, type Opening, type Project, type SceneObject, type Selection, type StairKind } from '../contracts';
 import { fits } from '../geometry/objects';
 import { findSlot } from '../geometry/openings';
-import { clamp, shapeToPoints, wallsOf, type Wall } from '../geometry/shape';
+import { clamp, outlineOf, roomWalls, type Wall } from '../geometry/shape';
 import { canAttach, floorOf, sideOf, stairOf } from './plan';
 import { fitStair, placeStair, snapStair, STAIRS, ventInHole } from './stairs';
 
 type Result = { project: Project; select?: Selection } | { code: NoticeCode };
-const cfg = editor.annex, wallsIn = (project: Project): Wall[] => wallsOf(shapeToPoints(project.room.shape));
+const cfg = editor.annex, wallsIn = (project: Project): Wall[] => roomWalls(project.room);
 const withList = (project: Project, list: Annex[]): Project => { const { annexes, ...rest } = project; void annexes; return list.length ? { ...rest, annexes: list } : rest; };
 
 export function nextId(project: Project, prefix: string): string {
@@ -36,12 +36,12 @@ function attach(project: Project, annex: Annex & { wall: number }): Project | nu
 
 function bestWall(project: Project, walls: Wall[]): number | undefined {
   const has = (wall: number, kind: Opening['kind']) => project.openings.some((o) => o.wall === wall && o.kind === kind);
-  const list = walls.filter((w) => canAttach(walls, w.index) && w.length >= editor.opening.door.width).map((w) => ({ w, score: w.length + (has(w.index, 'door') ? 100 : has(w.index, 'window') ? -100 : 0) }));
+  const list = walls.filter((w) => canAttach(walls, w.index) && w.to - w.from >= editor.opening.door.width).map((w) => ({ w, score: w.length + (has(w.index, 'door') ? 100 : has(w.index, 'window') ? -100 : 0) }));
   return list.length ? list.reduce((a, b) => (b.score > a.score ? b : a)).w.index : undefined;
 }
 
 function sited(project: Project, draft: SceneObject, kinds: StairKind[]): SceneObject | null {
-  const rest = { ...project, objects: project.objects.filter((o) => o.id !== draft.id) }, points = shapeToPoints(project.room.shape), up = floorOf(project)?.place === 'above';
+  const rest = { ...project, objects: project.objects.filter((o) => o.id !== draft.id) }, points = outlineOf(project.room), up = floorOf(project)?.place === 'above';
   return placeStair(rest, draft, kinds, wallsIn(project), (o) => fits(rest, points, o) && !(up && ventInHole(o, rest)));
 }
 
@@ -73,7 +73,7 @@ export function removeAnnex(project: Project, id: string): Project {
 export function updateStair(project: Project, o: SceneObject, patch: Partial<SceneObject>): Result {
   const draft = fitStair({ ...o, ...patch, id: o.id, kind: 'stair', attachTo: o.attachTo }, project), walls = wallsIn(project), near = snapStair(draft, walls), rest = { ...project, objects: project.objects.filter((q) => q.id !== o.id) };
   if (!draft.flip) delete near.flip;
-  const next = patch.pos || fits(rest, shapeToPoints(project.room.shape), near) ? near : sited(project, draft, [near.stair ?? 'straight']);
+  const next = patch.pos || fits(rest, outlineOf(project.room), near) ? near : sited(project, draft, [near.stair ?? 'straight']);
   return next ? { project: { ...project, objects: project.objects.map((q) => (q.id === o.id ? next : q)) } } : { code: 'stairNoRoom' };
 }
 

@@ -18,7 +18,7 @@ const ceilingCells = (p: Project, dx: number) => {
 
 describe('ceiling shapes', () => {
   it('contract version 6+; an old project without a ceiling is treated as flat', () => {
-    expect(CONTRACT_VERSION).toBe(29);
+    expect(CONTRACT_VERSION).toBe(32);
     const flat = ceilingOf(room(undefined).room);
     expect([flat.base, flat.peak, flat.heightAt(1, 1)]).toEqual([2.4, 2.4, 2.4]);
     expect(voxelize(room(undefined), 0.16).meta.cells).toBe(6000);

@@ -13,6 +13,7 @@ import { createAnnexLabels } from './render/annex/label';
 import { createWeather } from './render/sky/weather';
 import { createDims } from './render/dims/dims';
 import { createPoseBar } from './render/people/poses';
+import { airBefore } from './render/pick/pick';
 import { createView, type View } from './render/view';
 import type { VoxelGrid, VoxelMeta } from './voxel/voxelizer';
 import { initGpu, watchDeviceLost } from './solver/gpu';
@@ -25,6 +26,8 @@ import { mountUi } from './ui';
 import { createVoxelClient } from './voxel/client';
 import { createZones, type Zones } from './comfort/zones';
 import { createAirZones, type AirZones } from './air/airZones';
+import { createRecovery } from './recover/recover';
+import { createReports, type Reports } from './report/report';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('#root not found');
@@ -34,17 +37,20 @@ let view: View | null = null;
 let sim: Sim | null = null;
 let zones: Zones | null = null;
 let airZones: AirZones | null = null;
+let reports: Reports | null = null;
+let lost = false; // the graphics device is gone: only loading the page again helps
 const store = createStore({
   files: browserFiles, storage: localStorage, historyMax: physics.run.historyMax,
-  onView: (kind) => view?.setView(kind), onSim: (cmd) => sim?.command(cmd),
+  onView: (kind) => view?.setView(kind), onSim: (cmd) => (lost && cmd === 'reset' ? location.reload() : sim?.command(cmd)),
   onProbe: (screen) => view?.probeAt(screen), onExport: (fmt) => void exportReport(fmt),
+  onReport: (cmd) => (reports ? reports[cmd]() : cmd === 'make' ? store.notify({ code: 'webgpuMissing', level: 'error' }) : undefined),
   onPlace: (kind) => { view?.armPlacement(kind); return view !== null; }, start: startState(),
 });
 
-async function exportReport(fmt: 'csv' | 'png'): Promise<void> {
+async function exportReport(fmt: 'csv' | 'png' | 'summary'): Promise<void> {
   if (fmt === 'csv') return saveBlob(t('file.report'), new Blob([reportCsv(store.bridge.getState())], { type: 'text/csv;charset=utf-8' }));
-  const blob = await view?.capture();
-  if (blob) saveBlob(t('file.image'), blob);
+  const blob = await (fmt === 'summary' ? reports?.sheet() : view?.capture());
+  if (blob) saveBlob(t(fmt === 'summary' ? 'file.summary' : 'file.image'), blob);
 }
 const { bridge } = store;
 const { viewport } = mountUi(root, bridge);
@@ -77,7 +83,9 @@ function watchBattery(): void {
 async function startEditor(): Promise<void> {
   const restored = store.restore();
   const gpu = await initGpu();
-  const showGpuNotices = () => gpu.notices.forEach(store.notify);
+  lost = !gpu.ok; // no GPU yet, for example the driver is still restarting: the restart button tries again
+  const touch = window.matchMedia(editor.phone.touchQuery).matches, notices = gpu.notices.filter((n) => !touch || n.code !== 'gpuNotDiscrete'), showGpuNotices = () => notices.forEach(store.notify); // a phone has one graphics chip, nothing to choose
+  if (touch) bridge.actions.setQuality(editor.phone.quality as Quality);
   if (!restored) showGpuNotices();
   else {
     const off = bridge.subscribe(() => {
@@ -98,6 +106,7 @@ async function startEditor(): Promise<void> {
     place: (kind, wall, along) => store.placeOpening(kind, wall, along),
     cancelPlace: bridge.actions.clearNotice,
     fieldPick: (ray) => fields?.pick(ray) ?? null,
+    shellPick: (hit, ray) => { const cell = lastGrid ? airBefore(lastGrid, hit, ray, editor.shellPick.cells) : -1; return cell < 0 ? null : { cell, distance: hit.distance }; },
     probe: (screen, cell, deposit) => {
       const { type } = bridge.getState().selection;
       if (screen && (type === 'none' || type === 'env')) bridge.actions.select({ type: 'room' }); // clicked inside the room: the room panel opens at the bottom
@@ -106,14 +115,23 @@ async function startEditor(): Promise<void> {
     },
   }));
   const warm = createWarmStart();
-  startAutoQuality(editorView, bridge, warm.active);
+  startAutoQuality(editorView, bridge, warm.active, touch);
   let meta: VoxelMeta | null = null;
   fields = createFields(editorView, store, () => sim, () => meta);
   const fieldsNow = fields;
   if (gpu.ok) {
     zones = createZones(gpu.device, editorView, store);
     airZones = createAirZones(gpu.device, editorView, store, () => sim?.doors() ?? []);
-    watchDeviceLost(gpu.device, (notice) => { store.autosave(); sim?.dispose(); store.setStats({ state: 'error', error: notice }); store.notify(notice); });
+    reports = createReports({ view: editorView, store, zones, airZones, sim: () => sim, meta: () => meta, phone: touch });
+    const recovery = createRecovery(sessionStorage), again = recovery.pending();
+    watchDeviceLost(gpu.device, ({ params, ...notice }) => {
+      const { reload, text } = recovery.lost(bridge.getState().report?.state === 'running'), error = { ...notice, params: { ...params, next: text } };
+      store.autosave(); sim?.dispose();
+      [lost, sim] = [true, null];
+      store.setReport(null); store.setStats({ state: 'error', error }); store.notify(error);
+      if (reload) setTimeout(() => location.reload(), editor.recover.waitS * 1000);
+    });
+    if (again) setTimeout(() => reports?.make());
     sim = createSim({
       device: gpu.device, getState: bridge.getState, setStats: store.setStats, notify: store.notify, frames: editorView.frames,
       onCore: (s) => { document.documentElement.dataset.core = JSON.stringify(s); },
@@ -148,7 +166,7 @@ async function startEditor(): Promise<void> {
     if (state.project !== project || renamed) fieldsNow.setNote('sun', ambience.update(state.project, lastGrid));
     const was = warm.active(), target = warm.quality(state);
     if (was && target !== quality && state.notice?.code === 'converged') bridge.actions.clearNotice();
-    const pace: SimSpeed = warm.active() && state.settings.quality === 'ultra' ? 'max' : state.settings.timeScale === 'sec' ? '1x' : state.settings.timeScale === 'hour' ? '10x' : 'max';
+    const pace: SimSpeed = state.report?.state === 'running' ? 'max' : warm.active() && state.settings.quality === 'ultra' ? 'max' : state.settings.timeScale === 'sec' ? '1x' : state.settings.timeScale === 'hour' ? '10x' : 'max';
     if (state.stats.speed !== pace) return bridge.actions.setSpeed(pace);
     fieldsNow.setNote('warm', warm.active() ? t('warm.note', { now: t(`quality.${target}`), cm: Math.round(QUALITY_DX[target] * 100), q: t(`quality.${state.settings.quality}`) }) : null);
     if (state.project !== project || target !== quality) voxels.request(state.project, target);
@@ -158,7 +176,7 @@ async function startEditor(): Promise<void> {
     ambience.setShadows(rich);
     editorView.setField(Object.values(state.layers).some(Boolean));
     editorView.setShowVoxels(state.settings.showVoxels);
-    editorView.setRenderScale(editor.field.renderScale[state.settings.quality]);
+    editorView.setRenderScale(touch ? editor.phone.renderScale : editor.field.renderScale[state.settings.quality]);
     fieldsNow.sync(state);
     zones?.sync(state);
     airZones?.sync(state);
@@ -178,7 +196,7 @@ async function startEditor(): Promise<void> {
   sync();
   setInterval(store.autosave, editor.autosaveMs);
   window.addEventListener('pagehide', store.autosave);
-  Object.assign(window, { airflow: { bridge, frames: editorView.frames, poison: () => sim?.poison(), place: store.placeOpening, look: editorView.look, sim: () => sim, weather, comfort: () => zones?.check(), air: () => airZones?.check() } });
+  Object.assign(window, { airflow: { bridge, frames: editorView.frames, poison: () => sim?.poison(), place: store.placeOpening, look: editorView.look, sim: () => sim, weather, comfort: () => zones?.check(), air: () => airZones?.check(), report: () => reports?.facts() } });
 }
 
 if (selftest) void startSelftest(selftest);

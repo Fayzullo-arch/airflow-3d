@@ -136,7 +136,7 @@ async function threeShare(device: GPUDevice, canvas: HTMLCanvasElement): Promise
 
 async function lostTest(device: GPUDevice, notify: (notice: Notice) => void): Promise<Result> {
   let shown: Notice | null = null;
-  watchDeviceLost(device, (notice) => { shown = notice; notify(notice); });
+  watchDeviceLost(device, ({ params, ...notice }) => { shown = { ...notice, params: { ...params, next: '' } }; notify(shown); });
   device.destroy();
   const info = await device.lost;
   await sleep(0);

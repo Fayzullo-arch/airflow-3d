@@ -17,14 +17,14 @@ export function maxQuality(cells: number, current: Quality, eco: boolean): Quali
   return ORDER.slice(0, cap + 1).filter(fits).at(-1) ?? 'low';
 }
 
-export function startAutoQuality(view: { pxPerM(): number }, bridge: UiBridge, paused: () => boolean = () => false): () => void {
+export function startAutoQuality(view: { pxPerM(): number }, bridge: UiBridge, paused: () => boolean = () => false, touch = false): () => void {
   let last = 0, since = 0;
   const timer = setInterval(() => {
     const s = bridge.getState(), px = view.pxPerM(), now = performance.now();
     if (!s.settings.autoQuality || s.settings.quality === 'ultra' || paused() || !Number.isFinite(px) || px <= 0 || s.stats.cells <= 0) return;
     if (Math.abs(px - last) > last * cfg.stillShare) { last = px; since = now; return; }
     if (now - since < cfg.settleMs) return;
-    const q = pickQuality(px, s.settings.quality, maxQuality(s.stats.cells, s.settings.quality, s.settings.eco));
+    const q = pickQuality(px, s.settings.quality, maxQuality(s.stats.cells, s.settings.quality, s.settings.eco || touch));
     if (q !== s.settings.quality) { since = now; bridge.actions.setQuality(q); }
   }, cfg.pollMs);
   return () => clearInterval(timer);

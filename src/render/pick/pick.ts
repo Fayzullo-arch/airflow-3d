@@ -1,7 +1,8 @@
-import type { Intersection, Line, Object3D, Ray, Raycaster } from 'three/webgpu';
+import { Vector3, type Intersection, type Line, type Object3D, type Ray, type Raycaster } from 'three/webgpu';
 import type { Project } from '../../contracts';
 import { alongWall } from '../../geometry/openings';
 import { shapeToPoints, wallsOf } from '../../geometry/shape';
+import { CELL, type VoxelGrid } from '../../voxel/voxelizer';
 import type { PickInfo } from '../scene';
 
 // The shell of a neighboring room is transparent: if our room or an object is behind it, that is selected. The selection frame (line) is ignored: it would catch clicks up to 1 m away
@@ -18,6 +19,19 @@ export function pickHit(caster: Raycaster, pickables: Object3D[]): { hit: Inters
     if (info && shown) behind ??= { hit, info };
   }
   return behind;
+}
+
+// The air cell in front of a clicked wall, floor or ceiling; -1 when seen from outside or nothing is calculated yet
+export function airBefore({ types, meta: { nx, ny, nz, dx, origin } }: VoxelGrid, { point, object, face }: Intersection, { direction }: Ray, cells: number): number {
+  if (!face) return -1;
+  const n = face.normal.clone().transformDirection(object.matrixWorld), at = new Vector3();
+  if (n.dot(direction) > 0) n.negate();
+  for (let k = 0.5; k < cells; k += 0.5) {
+    const [x, y, z] = at.copy(point).addScaledVector(n, k * dx).toArray().map((v, a) => Math.floor((v - origin[a]) / dx));
+    if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) continue;
+    if (types[x + nx * (y + ny * z)] === CELL.FLUID) return x + nx * (y + ny * z);
+  }
+  return -1;
 }
 
 // Which wall the ray hits when seen from inside the room, and where on it

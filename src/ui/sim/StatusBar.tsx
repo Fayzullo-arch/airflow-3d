@@ -2,7 +2,7 @@ import { dec, num, spanText, t } from '../../i18n';
 import { useActions, useUiState } from '../hooks';
 import { Icon } from '../shell/Toolbar';
 
-function clock(seconds: number): string {
+export function clock(seconds: number): string {
   const s = Math.floor(seconds);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }

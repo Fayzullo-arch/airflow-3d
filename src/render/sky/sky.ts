@@ -72,6 +72,7 @@ export function createAmbience(view: { overlay: Group; invalidate(): void; sun: 
   patch.frustumCulled = false;
   patch.renderOrder = cfg.patch.renderOrder;
   patch.count = 0;
+  for (const o of [outdoor.group, patch]) o.userData.scenery = true;
   view.overlay.add(outdoor.group, patch);
   const matrix = new Matrix4(), quat = new Quaternion(), up = new Vector3(0, 1, 0), normal = new Vector3(), at = new Vector3(), scale = new Vector3(), material = patch.material as MeshBasicMaterial;
   let skyKey = '';

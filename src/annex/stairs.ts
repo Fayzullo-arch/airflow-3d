@@ -103,7 +103,7 @@ export function placeStair(project: Project, draft: SceneObject, kinds: StairKin
       else if (stair === 'spiral') list.push(...cornersOf(walls).map((c) => ({ ...o, pos: [roundM(c.p[0] + (c.x * w) / 2), 0, roundM(c.p[1] + (c.z * d) / 2)] as Vec3 })));
       else for (const wall of walls) {
         if (Math.abs(wall.t[0]) > 1e-4 && Math.abs(wall.t[1]) > 1e-4) continue;
-        for (let s = w / 2; s <= wall.length - w / 2 + 1e-6; s += editor.searchStep) list.push(onWall(o, wall, s));
+        for (let s = wall.from + w / 2; s <= wall.to - w / 2 + 1e-6; s += editor.searchStep) list.push(onWall(o, wall, s));
       }
     }
     const free = list.filter(ok).map((o) => ({ o, cost: blocked(o, project, walls) })).filter((q) => q.cost < 100);

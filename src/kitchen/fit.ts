@@ -2,7 +2,7 @@ import editor from '../../config/editor.json';
 import { LIMITS, type CornerSide, type KitchenModule, type KitchenSpec, type KitchenStyle, type Project, type SceneObject, type Vec2 } from '../contracts';
 import { isBaseboard, isSolidHeater, isSolidObject } from '../geometry/objects';
 import { alongWall, wallPoint } from '../geometry/openings';
-import { clamp, shapeToPoints, wallsOf, type Wall } from '../geometry/shape';
+import { clamp, roomWalls, type Wall } from '../geometry/shape';
 import { cornerBoxes } from '../placement/parts';
 import { facing, nearestWall } from '../placement/snap';
 import { sum, topOf, type Kitchen } from './layout';
@@ -25,9 +25,9 @@ export function freeSpans(project: Project, wall: Wall, skip: string): Vec2[] {
     if (Math.min(...inward) < cfg.depthM - EPS && Math.max(...inward) > EPS) busy.push([Math.min(...s), Math.max(...s)]);
   }
   const out: Vec2[] = [];
-  let from = 0;
-  for (const [a, b] of [...busy.sort((p, q) => p[0] - q[0]), [wall.length, wall.length]]) {
-    if (Math.min(a, wall.length) - from > EPS) out.push([from, Math.min(a, wall.length)]);
+  let from = wall.from;
+  for (const [a, b] of [...busy.sort((p, q) => p[0] - q[0]), [wall.to, wall.to]]) {
+    if (Math.min(a, wall.to) - from > EPS) out.push([from, Math.min(a, wall.to)]);
     from = Math.max(from, b);
   }
   return out;
@@ -75,7 +75,7 @@ export function squeeze(list: KitchenModule[], room: number, keep = -1): Kitchen
 const single = (list: KitchenModule[], used = new Set<string>()): KitchenModule[] => list.filter((m) => isFlex(m) || (!used.has(m.kind) && used.add(m.kind) !== undefined));
 
 export function fitKitchen(project: Project, o: Kitchen, keep: { run: 'modules' | 'turn'; index: number } | null = null): Kitchen | null {
-  const walls = wallsOf(shapeToPoints(project.room.shape)), spec = o.kitchen, wall = walls[spec.wall], deep = cfg.depthM;
+  const walls = roomWalls(project.room), spec = o.kitchen, wall = walls[spec.wall], deep = cfg.depthM;
   if (!wall || (Math.abs(wall.t[0]) > 1e-4 && Math.abs(wall.t[1]) > 1e-4)) return null;
   const left = o.corner === 'left', next = o.corner ? walls[(wall.index + (left ? 1 : walls.length - 1)) % walls.length] : null;
   if (next && (left ? wall.t[0] * next.n[0] + wall.t[1] * next.n[1] : next.t[0] * wall.n[0] + next.t[1] * wall.n[1]) > -0.99) return null;
@@ -106,11 +106,11 @@ export function clearCorner(modules: KitchenModule[], corner: CornerSide): Kitch
 }
 
 export function moveKitchen(project: Project, o: Kitchen): Kitchen {
-  const wall = nearestWall(wallsOf(shapeToPoints(project.room.shape)), o.pos[0], o.pos[2]);
+  const wall = nearestWall(roomWalls(project.room), o.pos[0], o.pos[2]);
   return wall ? { ...o, kitchen: { ...o.kitchen, wall: wall.index } } : o;
 }
 export const atWall = (project: Project, o: Kitchen, index: number, along?: number): Kitchen => {
-  const wall = wallsOf(shapeToPoints(project.room.shape))[index], [x, z] = wall ? wallPoint(wall, along ?? wall.length / 2, cfg.depthM / 2) : [o.pos[0], o.pos[2]];
+  const wall = roomWalls(project.room)[index], [x, z] = wall ? wallPoint(wall, along ?? wall.length / 2, cfg.depthM / 2) : [o.pos[0], o.pos[2]];
   return { ...o, pos: [x, 0, z], kitchen: { ...o.kitchen, wall: index } };
 };
 export const withoutTurn = (o: SceneObject): SceneObject => { const rest = { ...o }; if (!rest.corner) { delete rest.corner; delete rest.seatM; } return rest; };

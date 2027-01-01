@@ -4,7 +4,7 @@ import { boxOf, cornerBoxes, footprint, objectParts, partBox, type Box, type Pla
 import { recessError } from '../placement/snap';
 import { LIMITS, type Heater, type Notice, type Opening, type Project, type Room, type Rot, type SceneObject, type Vec2, type Vec3 } from '../contracts';
 import { alongWall, openingsError, wallPoint } from './openings';
-import { boundsOf, ceilingOf, clamp, pointInPolygon, roomError, roundM, shapeToPoints, snapM, wallsOf, type Wall } from './shape';
+import { boundsOf, ceilingOf, clamp, outlineOf, pointInPolygon, roomError, roomWalls, roundM, shapeToPoints, snapM, type Wall } from './shape';
 
 export { boxOf, footprint, isShelf, objectParts, partBox, shelfParts, type Box, type Part } from '../placement/parts';
 const EPS = 1e-4, FACING: Heater['kind'][] = ['ac', 'tv', 'sconce'];
@@ -55,7 +55,8 @@ export function fits(project: Project, points: Vec2[], item: Item): boolean {
 export function hasCollision(project: Project, points: Vec2[]): boolean {
   const height = project.room.height;
   const all = [...project.heaters, ...project.objects.filter((o) => o.kind !== 'curtain' && o.kind !== 'tree' && !o.recessed && !(o.kind === 'person' && o.attachTo))];
-  if (!all.every((it) => cornerBoxes(it).every((box) => boxInsideRoom(box, points, it.kind === 'vent' || it.kind === 'lamp' ? LIMITS.heightM[1] : height)))) return true;
+  const under = shapeToPoints(project.room.shape); // floor heating may reach under a rounded corner: only the open floor is heated
+  if (!all.every((it) => cornerBoxes(it).every((box) => boxInsideRoom(box, it.kind === 'floor' ? under : points, it.kind === 'vent' || it.kind === 'lamp' ? LIMITS.heightM[1] : height)))) return true;
   if (project.objects.some((o) => o.recessed && recessError(o, project, points))) return true;
   const solid = solidItems(project);
   return solid.some((a, i) => solid.slice(i + 1).some((b) => clash(a, b)));
@@ -65,7 +66,7 @@ export function snapRadiator(h: Heater, walls: Wall[]): Heater {
   let best: { wall: Wall; dist: number } | null = null;
   for (const wall of walls) {
     if (Math.abs(wall.t[0]) > EPS && Math.abs(wall.t[1]) > EPS) continue;
-    const s = clamp(alongWall(wall, h.pos[0], h.pos[2]), [0, wall.length]);
+    const s = clamp(alongWall(wall, h.pos[0], h.pos[2]), [wall.from, wall.to]);
     const [x, z] = wallPoint(wall, s);
     const dist = Math.hypot(h.pos[0] - x, h.pos[2] - z);
     if (!best || dist < best.dist) best = { wall, dist };
@@ -74,7 +75,7 @@ export function snapRadiator(h: Heater, walls: Wall[]): Heater {
   const { wall } = best;
   const half = h.size[0] / 2, [nx, nz] = wall.n;
   const rotY: Rot = !FACING.includes(h.kind) ? (Math.abs(wall.t[0]) > EPS ? 0 : 90) : Math.abs(nz) > Math.abs(nx) ? (nz > 0 ? 0 : 180) : nx > 0 ? 90 : 270;
-  const s = wall.length >= h.size[0] ? clamp(alongWall(wall, h.pos[0], h.pos[2]), [half, wall.length - half]) : wall.length / 2;
+  const s = wall.to - wall.from >= h.size[0] ? clamp(alongWall(wall, h.pos[0], h.pos[2]), [wall.from + half, wall.to - half]) : (wall.from + wall.to) / 2;
   const [x, z] = wallPoint(wall, s, h.size[2] / 2);
   return { ...h, rotY, pos: [roundM(x), h.pos[1], roundM(z)] };
 }
@@ -85,8 +86,8 @@ export function baseboardRuns(walls: Wall[], openings: Opening[]): Placed[] {
     if (Math.abs(wall.t[0]) > EPS && Math.abs(wall.t[1]) > EPS) return [];
     const cuts = openings.filter((o) => o.wall === wall.index && o.sill < heightM).map((o): Vec2 => [o.offset, o.offset + o.width]).sort((p, q) => p[0] - q[0]);
     const spans: Vec2[] = [];
-    let from = depthM;
-    for (const [a, b] of [...cuts, [wall.length - depthM, wall.length]]) {
+    let from = Math.max(depthM, wall.from);
+    for (const [a, b] of [...cuts, [Math.min(wall.length - depthM, wall.to), wall.length]]) {
       if (a - from >= minM) spans.push([from, a]);
       from = Math.max(from, b);
     }
@@ -106,11 +107,11 @@ export function ventPlacement(o: SceneObject, walls: Wall[], room: Room): SceneO
   let best: { wall: Wall; dist: number } | null = null;
   for (const wall of walls) {
     if (Math.abs(wall.t[0]) > EPS && Math.abs(wall.t[1]) > EPS) continue;
-    const [px, pz] = wallPoint(wall, clamp(alongWall(wall, o.pos[0], o.pos[2]), [0, wall.length])), dist = Math.hypot(o.pos[0] - px, o.pos[2] - pz);
+    const [px, pz] = wallPoint(wall, clamp(alongWall(wall, o.pos[0], o.pos[2]), [wall.from, wall.to])), dist = Math.hypot(o.pos[0] - px, o.pos[2] - pz);
     if (!best || dist < best.dist) best = { wall, dist };
   }
   if (!best) return { ...o, mount };
-  const { wall } = best, s = wall.length >= d ? clamp(alongWall(wall, o.pos[0], o.pos[2]), [d / 2, wall.length - d / 2]) : wall.length / 2, [x, z] = wallPoint(wall, s, t / 2);
+  const { wall } = best, s = wall.to - wall.from >= d ? clamp(alongWall(wall, o.pos[0], o.pos[2]), [wall.from + d / 2, wall.to - d / 2]) : (wall.from + wall.to) / 2, [x, z] = wallPoint(wall, s, t / 2);
   return { ...o, mount, rotY: Math.abs(wall.t[0]) > EPS ? 0 : 90, size: [d, d, t], pos: [roundM(x), roundM(clamp(o.pos[1], [0, room.height - d])), roundM(z)] };
 }
 
@@ -150,7 +151,7 @@ export function findWallSpot(project: Project, walls: Wall[], points: Vec2[], he
   for (const wall of walls) {
     if (Math.abs(wall.t[0]) > EPS && Math.abs(wall.t[1]) > EPS) continue;
     const half = heater.size[0] / 2, spots: number[] = [];
-    for (let s = half; s <= wall.length - half + EPS; s += editor.searchStep) spots.push(s);
+    for (let s = wall.from + half; s <= wall.to - half + EPS; s += editor.searchStep) spots.push(s);
     if (heater.kind === 'tv' || heater.kind === 'sconce') spots.sort((p, q) => Math.abs(p - wall.length / 2) - Math.abs(q - wall.length / 2));
     for (const s of spots) {
       const [x, z] = wallPoint(wall, s, heater.size[2] / 2);
@@ -171,8 +172,7 @@ export function sanitizePlaced<T extends Placed>(item: T): T {
 export function validateProject(project: Project): Notice | null {
   const room = roomError(project.room);
   if (room) return room;
-  const points = shapeToPoints(project.room.shape);
-  const walls = wallsOf(points);
+  const points = outlineOf(project.room), walls = roomWalls(project.room);
   const opening = openingsError(project, walls);
   if (opening) return { code: opening, level: 'warn' };
   const annex = annexError(project, walls);

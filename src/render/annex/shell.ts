@@ -4,7 +4,7 @@ import editor from '../../../config/editor.json';
 import { annexPlans, type AnnexPlan } from '../../annex/plan';
 import { holeOutline } from '../../annex/stairs';
 import type { Project, Selection, Vec2, Vec3 } from '../../contracts';
-import { ceilingOf } from '../../geometry/shape';
+import { ceilingOf, outlineOf, roomCorners } from '../../geometry/shape';
 import { matte } from '../look/textiles';
 import { openingModel } from '../models/openings';
 import { outlineShape, wallMatrix } from '../models/walls';
@@ -24,7 +24,7 @@ function lines(points: Vec3[], color: Color, opacity: number): LineSegments {
 
 // Neighboring room: a semi-transparent shell, because its calculation is approximate; the shared wall and slab belong to our room
 function shellOf({ annex, room, walls, baseY, shared }: AnnexPlan, project: Project, hole: Vec2[] | null, on: boolean): Group {
-  const group = new Group(), color = new Color(on ? look.select : look.color), high = room.room.height, points = walls.map((w) => w.a), floor = annex.place === 'below' || !hole ? outlineShape(points) : outlineShape(points, [hole]);
+  const group = new Group(), color = new Color(on ? look.select : look.color), high = room.room.height, points = outlineOf(room.room), corners = roomCorners(room.room), floor = annex.place === 'below' || !hole ? outlineShape(points) : outlineShape(points, [hole]);
   group.add(sheet(new ShapeGeometry(floor).rotateX(Math.PI / 2), color, look.floor[annex.place], 1));
   const planes = walls.filter((w) => w.index !== shared).map((w) => {
     const own = room.openings.filter((o) => o.wall === w.index), matrix = wallMatrix(w), local = new Group(), box = (x0: number, y0: number, x1: number, y1: number): Vec2[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
@@ -32,10 +32,12 @@ function shellOf({ annex, room, walls, baseY, shared }: AnnexPlan, project: Proj
     local.matrix.copy(matrix);
     own.forEach((o) => local.add(...openingModel(o, project.room.wallThickness)));
     group.add(local);
-    return new ShapeGeometry(outlineShape(box(0, 0, w.length, high), own.map((o) => box(o.offset, o.sill, o.offset + o.width, o.sill + o.height)))).applyMatrix4(matrix);
+    return new ShapeGeometry(outlineShape(box(w.from, 0, w.to, high), own.map((o) => box(o.offset, o.sill, o.offset + o.width, o.sill + o.height)))).applyMatrix4(matrix);
   });
   group.add(sheet(mergeGeometries(planes), color, look.wall[annex.place], 2));
-  const edges = walls.flatMap((w): Vec3[] => [...[0, high].flatMap((y): Vec3[] => [[w.a[0], y, w.a[1]], [w.b[0], y, w.b[1]]]), [w.a[0], 0, w.a[1]], [w.a[0], high, w.a[1]]]);
+  const arcs = corners.flatMap((c) => c.arc.slice(1).flatMap(([x1, z1], i) => { const [x0, z0] = c.arc[i]; return [x0, 0, z0, x1, 0, z1, x1, high, z1, x0, 0, z0, x1, high, z1, x0, high, z0]; }));
+  if (arcs.length) group.add(sheet(new BufferGeometry().setAttribute('position', new Float32BufferAttribute(arcs, 3)), color, look.wall[annex.place], 2));
+  const edges = [...points.flatMap((a, i): Vec3[] => { const b = points[(i + 1) % points.length]; return [0, high].flatMap((y): Vec3[] => [[a[0], y, a[1]], [b[0], y, b[1]]]); }), ...corners.filter((c) => c.r <= 0).flatMap(({ at: [x, z] }): Vec3[] => [[x, 0, z], [x, high, z]])];
   group.add(lines(edges, color, on ? 1 : look.edge));
   group.position.y = baseY;
   group.userData.pick = { selection: { type: 'annex', id: annex.id }, drag: 'none' };

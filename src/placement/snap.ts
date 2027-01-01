@@ -1,7 +1,7 @@
 import editor from '../../config/editor.json';
 import type { Heater, Project, Rot, SceneObject, Vec2 } from '../contracts';
 import { alongWall, wallPoint } from '../geometry/openings';
-import { ceilingOf, clamp, pointInPolygon, roundM, wallsOf, type Wall } from '../geometry/shape';
+import { ceilingOf, clamp, pointInPolygon, roomWalls, roundM, type Wall } from '../geometry/shape';
 import { boxOf, footprint } from './parts';
 
 const EPS = 1e-4;
@@ -12,7 +12,7 @@ export function nearestWall(walls: Wall[], x: number, z: number): Wall | null {
   let best: Wall | null = null, dist = Infinity;
   for (const wall of walls) {
     if (!straight(wall)) continue;
-    const [px, pz] = wallPoint(wall, clamp(alongWall(wall, x, z), [0, wall.length])), d = Math.hypot(x - px, z - pz);
+    const [px, pz] = wallPoint(wall, clamp(alongWall(wall, x, z), [wall.from, wall.to])), d = Math.hypot(x - px, z - pz);
     if (d < dist - EPS) { best = wall; dist = d; }
   }
   return best;
@@ -20,17 +20,18 @@ export function nearestWall(walls: Wall[], x: number, z: number): Wall | null {
 
 // Back to the wall (depth < 0: inside the wall, front in the wall plane)
 export function onWall<T extends SceneObject>(o: T, wall: Wall, at?: number): T {
-  const half = o.size[0] / 2, along = at ?? alongWall(wall, o.pos[0], o.pos[2]), s = wall.length >= o.size[0] ? clamp(along, [half, wall.length - half]) : wall.length / 2;
+  const half = o.size[0] / 2, along = at ?? alongWall(wall, o.pos[0], o.pos[2]), s = wall.to - wall.from >= o.size[0] ? clamp(along, [wall.from + half, wall.to - half]) : (wall.from + wall.to) / 2;
   const [x, z] = wallPoint(wall, s, o.recessed ? -o.size[2] / 2 : Math.ceil(o.size[2] * 50 - EPS) / 100); // stays inside the wall for odd centimeters too
   return { ...o, rotY: facing(wall), pos: [roundM(x), o.recessed ? 0 : o.pos[1], roundM(z)] };
 }
 
-// Room corners: end of walls[i] and start of walls[i + 1], inner angle 90 degrees
+// Room corners: end of walls[i] and start of walls[i + 1], inner angle 90 degrees; p = where the corner of a box fits: in a rounded corner it lies on the arc
 export function cornersOf(walls: Wall[]): { p: Vec2; x: 1 | -1; z: 1 | -1 }[] {
   return walls.flatMap((a, i) => {
     const b = walls[(i + 1) % walls.length], nx = a.n[0] + b.n[0], nz = a.n[1] + b.n[1];
     const convex = a.t[0] * b.n[0] + a.t[1] * b.n[1] < -0.5;
-    return straight(a) && straight(b) && convex ? [{ p: a.b, x: nx > 0 ? 1 : -1, z: nz > 0 ? 1 : -1 } as const] : [];
+    const r = b.from, x = nx > 0 ? 1 : -1, z = nz > 0 ? 1 : -1, d = r > 0 ? Math.ceil((r * (1 - Math.SQRT1_2) + editor.rounding.gapM) * 100) / 100 : 0, p: Vec2 = [a.b[0] + x * d, a.b[1] + z * d];
+    return straight(a) && straight(b) && convex ? [{ p, x, z } as const] : [];
   });
 }
 
@@ -60,9 +61,9 @@ export function nicheOf(o: SceneObject, walls: Wall[]): Niche | null {
   return { wall: wall.index, from: s - o.size[0] / 2, to: s + o.size[0] / 2, height: o.size[1], depth: o.size[2] };
 }
 
-export function recessError(o: SceneObject, project: Project, points: Vec2[], walls = wallsOf(points)): boolean {
+export function recessError(o: SceneObject, project: Project, points: Vec2[], walls = roomWalls(project.room)): boolean {
   const niche = nicheOf(o, walls);
-  if (!niche || niche.from < -EPS || niche.to > walls[niche.wall].length + EPS || niche.height > project.room.height + EPS) return true;
+  if (!niche || niche.from < walls[niche.wall].from - 0.006 || niche.to > walls[niche.wall].to + 0.006 || niche.height > project.room.height + EPS) return true;
   const cut = (from: number, to: number) => niche.from < to - EPS && from < niche.to - EPS;
   if (project.openings.some((w) => w.wall === niche.wall && w.sill < niche.height - EPS && cut(w.offset, w.offset + w.width))) return true;
   if (project.objects.some((other) => { const n = other.id !== o.id && other.recessed ? nicheOf(other, walls) : null; return n !== null && n.wall === niche.wall && cut(n.from, n.to); })) return true;

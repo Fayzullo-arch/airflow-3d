@@ -3,6 +3,7 @@ import editor from '../../../config/editor.json';
 import { t } from '../../i18n';
 import { useActions, useUiState } from '../hooks';
 import type { Selection } from '../../contracts';
+import { isLow, usePhone } from '../phone/media';
 import { RoomDock } from '../room/RoomDock';
 import { DayGauge, DustGauge, TempGauge, WindGauge, type GaugeProps } from './Gauges';
 import type { EnvValues, Scene } from './dial';
@@ -23,14 +24,14 @@ let kept: { open: boolean; mode: Mode } | null = null; // a language change rebu
 
 export function EnvDock() {
   const selection = useUiState((s) => s.selection), stored = useUiState((s) => s.project.env), eco = useUiState((s) => s.settings.eco), { setEnv, select } = useActions();
-  const [open, setOpen] = useState(kept?.open ?? modeOf(selection) !== null), [mode, setMode] = useState<Mode>(kept?.mode ?? modeOf(selection) ?? 'env'), first = useRef(selection), pressY = useRef<number | null>(null), swiped = useRef(false), [hint, setHint] = useState('');
+  const phone = usePhone(), [open, setOpen] = useState(kept?.open ?? (modeOf(selection) !== null && !isLow())), [mode, setMode] = useState<Mode>(kept?.mode ?? modeOf(selection) ?? 'env'), first = useRef(selection), pressY = useRef<number | null>(null), swiped = useRef(false), [hint, setHint] = useState('');
   useEffect(() => { kept = { open, mode }; }, [open, mode]);
   useEffect(() => {
     if (selection === first.current) return;
     const next = modeOf(selection);
     if (next) setMode(next);
-    setOpen(next !== null);
-  }, [selection]);
+    if (!phone) setOpen(next !== null); // on a phone the picture must not jump under the finger
+  }, [selection, phone]);
   useEffect(() => {
     if (!hint) return undefined;
     const timer = window.setTimeout(() => setHint(''), cfg.hintMs);

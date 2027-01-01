@@ -61,6 +61,7 @@ export function createTree(view: Host): TreeView {
   let leaves: Mesh | null = null, leafTris = 0, loading = false, last: [Project, boolean, boolean] | null = null, key = '', previewUntil = 0, timer = 0, moving = false;
   group.visible = false;
   group.userData.mirror = true;
+  group.userData.scenery = true;
   view.overlay.add(group);
 
   const materialOf = (name: Part['name']) => {

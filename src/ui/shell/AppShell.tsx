@@ -5,7 +5,10 @@ import { useCollapsible } from '../controls/fields';
 import { ProbeTooltip } from '../charts/ProbeTooltip';
 import { EnvDock } from '../env/EnvDock';
 import { useActions, useUiState } from '../hooks';
+import { usePhone } from '../phone/media';
+import { PhoneShell } from '../phone/PhoneShell';
 import { getPanels, onReveal, type PanelDef } from '../registry';
+import { ReportDialog } from '../report/ReportDialog';
 import { StatusBar } from '../sim/StatusBar';
 import { Toast } from './Toast';
 import { FullBar, Icon, LangSelect, ThemeToggle, Toolbar } from './Toolbar';
@@ -110,6 +113,16 @@ function useShortcuts() {
 
 export function AppShell({ viewport }: { viewport: HTMLElement }) {
   useShortcuts();
+  const phone = usePhone();
+  const stage = (
+    <div className="viewport-wrap">
+      <main className="viewport-host" aria-label={t('app.viewport')} ref={(el) => { if (el && viewport.parentElement !== el) el.appendChild(viewport); }} />
+      <ProbeTooltip />
+      <EnvDock />
+      <FullBar />
+    </div>
+  );
+  if (phone) return <><PhoneShell stage={stage} props={<PanelColumn side="right" />} /><ReportDialog /><Toast /></>;
   return (
     <div className="app">
       <header className="topbar">
@@ -120,15 +133,11 @@ export function AppShell({ viewport }: { viewport: HTMLElement }) {
       </header>
       <div className="workspace">
         <PanelColumn side="left" />
-        <div className="viewport-wrap">
-          <main className="viewport-host" aria-label={t('app.viewport')} ref={(el) => { if (el && viewport.parentElement !== el) el.appendChild(viewport); }} />
-          <ProbeTooltip />
-          <EnvDock />
-          <FullBar />
-        </div>
+        {stage}
         <PanelColumn side="right" />
       </div>
       <StatusBar />
+      <ReportDialog />
       <Toast />
     </div>
   );

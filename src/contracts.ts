@@ -35,11 +35,14 @@
 // v27 (2026-12-28, owner's decision): ObjectKind 'tree' (a tree outside, at most one: pos = foot of the trunk, size[1] = height, the crown gives shade and coolness), LIMITS.treeM, SimStats.shade (ShadeStats: temperature in the sun and in the shade, effect on the house).
 // v28 (2026-12-30, owner's decision): Project.annexes (Annex: a simplified neighboring room, one beside and one above or below; same size, walls and heating as ours, calculated by balance), ObjectKind 'stair', SceneObject.stair / flip (stairs added together with the room above / below), Selection 'annex', addAnnex, updateAnnex, SimStats.annexes, LIMITS.annexWindows, NoticeCode annexNoRoom, stairNoRoom.
 // v29 (2026-12-31, owner's decision): ObjectKind 'chair', 'armchair', 'dresser' (dresser with a mirror, back to the wall), 'plant' (house plant); TemplateKind, openTemplate (furnished rooms: living room, bedroom, kitchen; config/templates.json; opens in place of the current project, one undo).
-export const CONTRACT_VERSION = 29;
+// v30 (2027-01-01, owner's decision): Room.corners (radius of each wall corner), LIMITS.cornerM.
+// v31 (2027-01-01, owner's decision): UiState.report, makeReport, closeReport, exportReport('summary') (conclusion: how long a person can stand, sit or lie in each place, the best and the worst places, hidden drafts); two more TemplateKind rooms with a shape that helps the air circulate.
+// v32 (2027-01-02, owner's decision): RoomReport.rating (energy, fresh air and dust in %, together out of 10 points); TemplateKind 'dome' (rounded corners and a dome), 'corridor' (T-shaped corridor).
+export const CONTRACT_VERSION = 32;
 
 export const LIMITS = {
   areaM2: [1, 50], heightM: [2, 4], minWallM: 0.5, wallThicknessM: [0.1, 0.6],
-  snapM: 0.05, inputStepM: 0.01,
+  snapM: 0.05, inputStepM: 0.01, cornerM: [0, 1.5],
   frameDepthM: [0.03, 0.12], openingWidthM: [0.3, 3], openingHeightM: [0.3, 2.6], sillM: [0, 2], percent: [0, 100],
   heaterPowerW: [0, 5000], thermostatC: [10, 30], objectSizeM: [0.05, 6], purifierM3h: [0, 1000], fanM3h: [0, 1500], ventM3h: [0, 300], gapCm: [0, 5], kitchenBlockM: [0.3, 1.2], hobW: [0, 8000], hoodM3h: [0, 1000], ductM: [0.5, 30], people: 12, annexWindows: [0, 4], hour: [0, 24], month: [1, 12], latitudeDeg: [-66, 66], compassDeg: [0, 359],
   treeM: [2.5, 8], outdoorTempC: [-40, 50], indoorStartC: [5, 35], windSpeed: [0, 20], infiltrationAch: [0, 3],
@@ -76,6 +79,7 @@ export interface Room {
   shape: RoomShape; height: number; // the ceiling is always flat
   wallMaterial: 'brick' | 'concrete' | 'drywall' | 'wood'; wallThickness: number;
   ceiling?: CeilingShape; ceilingColor?: string; floor?: FloorKind; // ceilingColor = '#rrggbb'; floor affects only the look
+  corners?: number[]; // rounding radius of corner i (points[i], the start of wall i), m; absent or 0 = sharp
 }
 export interface Opening {
   id: string; kind: 'window' | 'door'; wall: number; offset: number; width: number; height: number; sill: number;
@@ -138,7 +142,7 @@ export type AnnexPlace = 'side' | 'above' | 'below';
 export interface Annex { id: string; place: AnnexPlace; wall?: number; windows: number; windowPercent: number; door?: string } // windows = number of its outer windows, windowPercent = how far they are open, %; door = id of the door added automatically together with the room
 export interface Project { version: 2; room: Room; openings: Opening[]; heaters: Heater[]; objects: SceneObject[]; env: Environment; annexes?: Annex[] } // annexes: at most one side and one above or below
 
-export type TemplateKind = 'living' | 'bedroom' | 'kitchen';
+export type TemplateKind = 'living' | 'bedroom' | 'kitchen' | 'octagon' | 'rounded' | 'dome' | 'corridor';
 
 export interface CatalogItem {
   id: string; group: 'heater' | 'object'; kind: HeaterKind | ObjectKind; nameKey: string; icon: string;
@@ -180,6 +184,32 @@ export interface AirStats {
 export interface ShadeStats { airC: number; shadeAirC: number; groundC: number; shadeGroundC: number; feelsC: number; shadeFeelsC: number; blockedPct: number; windowW: number; wallC: number; at: Vec2 }
 // Neighboring room: lowC / upC = air in its lower and upper half; inM3h = air from it to us, outM3h = from us to it; heatW = heat this air brings us (negative = takes away); outdoorM3h = air entering it from outside; heaterW = current output of its heaters (air conditioner negative)
 export interface AnnexStats { id: string; tempC: number; lowC: number; upC: number; inM3h: number; outM3h: number; heatW: number; outdoorM3h: number; heaterW: number; pm25: number; co2Ppm?: number; ageMin?: number }
+// Conclusion. safeH = hours until the first limit is reached if the air stays as it is now (capped at 24), cause = which limit; share = part of the limit used up (1 = reached); pmv = ISO 7730 thermal sensation.
+// at = floor point (y = seat or bed height); host = furniture they sit or lie on; person = SceneObject.id of a person already in the room.
+export type StayCause = 'cold' | 'heat' | 'draft' | 'co2' | 'dust';
+export interface StayAfter { hours: number; cause: StayCause; share: number }
+export interface StayPlace {
+  pose: PersonPose; at: Vec3; rotY: Rot; host?: string; person?: string; safeH: number; cause: StayCause; after: StayAfter[];
+  tempC: number; pmv: number; speed: number; draftPct: number; co2Ppm: number; pm25: number; ageMin: number;
+}
+// Hidden draft: DR between the strict and the usual limit, hardly felt; part = where it touches; source = where the air comes from ('glass' = cold air falling off a window, 'inner' = circulation in the room)
+export type DraftSource = 'window' | 'glass' | 'door' | 'wall' | 'fan' | 'vent' | 'inner';
+export interface HiddenDraft { at: Vec3; part: 'ankle' | 'waist' | 'neck'; draftPct: number; speed: number; tempC: number; areaM2: number; source: DraftSource; sourceId?: string }
+export interface LeakDraft { at: Vec3; kind: 'window' | 'wall' | 'door'; flowM3h: number; tempC: number }
+export type ReportView = 'best' | 'worst' | 'draft';
+// Rating of the whole room, % (100 = as good as the reference room; totalPct = mean of the three, 100 % = 10 points).
+// energy: lossRatio = heat loss divided by that of a well-insulated room of the same size, reachPct = part of the occupied space that gets the heat;
+// air: ach = fresh air, 1/h, needAch = needed for the people in the room, movingPct = part of the occupied space where the air moves;
+// dust: leavesPct = dust carried away by air or a purifier instead of settling in the room, pm25 = at breathing height, ug/m3.
+export interface RoomRating {
+  totalPct: number; energy: { pct: number; lossRatio: number; reachPct: number };
+  air: { pct: number; ach: number; needAch: number; movingPct: number }; dust: { pct: number; leavesPct: number; pm25: number };
+}
+export interface RoomReport {
+  simTimeS: number; best: StayPlace[]; worst: StayPlace[]; people: StayPlace[]; hidden: HiddenDraft[]; leaks: LeakDraft[];
+  areaM2: Record<ReportView, number>; ach: number; co2After8h: number; airLimitH: number; rating: RoomRating; images: Record<ReportView, string>; // co2After8h: room mean with the people in it (at least one), ppm; airLimitH = hours until that mean gets stuffy; images: object URLs of the marked 3D pictures
+}
+export type ReportState = { state: 'running'; share: number } | { state: 'ready'; data: RoomReport } | { state: 'failed' };
 export interface CardLoad { loadPct: number; usedMB: number; totalMB: number }
 export interface SimStats {
   state: 'idle' | 'running' | 'paused' | 'converged' | 'error';
@@ -202,6 +232,7 @@ export interface UiState {
   notice: Notice | null;
   scale: Record<Layer, ScaleSpec>; display: DisplaySpec;
   settings: { quality: Quality; autoQuality: boolean; eco: boolean; showVoxels: boolean; timeScale: TimeScale; cleaning: Cleaning }; // autoQuality: quality is chosen from the camera distance
+  report: ReportState | null;
   probe: { screen: Vec2; tempC: number; speed: number; pm25: number; depositMgM2?: number } | null; // depositMgM2: on the clicked surface, by depositSpan
 }
 
@@ -218,7 +249,7 @@ export interface UiActions {
   setLayer(l: Layer, on: boolean): void; setSlice(axis: SliceAxis, t: number): void;
   setScale(l: Layer, p: Partial<ScaleSpec>): void; setShowVoxels(on: boolean): void; setDisplay(p: Partial<DisplaySpec>): void;
   setView(v: 'top' | 'side' | 'orbit'): void; probeAt(screen: Vec2 | null): void;
-  exportReport(fmt: 'csv' | 'png'): void;
+  exportReport(fmt: 'csv' | 'png' | 'summary'): void; makeReport(): void; closeReport(): void;
 }
 
 // The only connection point: the engine implements UiBridge, the UI is attached through mountUi.

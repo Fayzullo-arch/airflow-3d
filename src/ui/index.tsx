@@ -24,6 +24,8 @@ import './roomDock.css';
 import './air.css';
 import './annex.css';
 import './templates.css';
+import './report/report.css';
+import './phone/phone.css';
 
 function Inspector() {
   const selection = useUiState((s) => s.selection);

@@ -17,6 +17,7 @@ export function createLampLights(view: { overlay: Group; invalidate(): void }): 
       while (pool.length < lit.length) {
         const light = new PointLight(cfg.color, 0, cfg.reachM, 2);
         pool.push(light);
+        light.userData.scenery = true;
         view.overlay.add(light);
       }
       pool.forEach((light, k) => {

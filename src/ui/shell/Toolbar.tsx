@@ -28,6 +28,13 @@ const ICONS = {
   dust: 'M4 7a1 1 0 1 0 2 0a1 1 0 1 0-2 0M11 5a1 1 0 1 0 2 0a1 1 0 1 0-2 0M17 9a1 1 0 1 0 2 0a1 1 0 1 0-2 0M7 13a1 1 0 1 0 2 0a1 1 0 1 0-2 0M14 14a1 1 0 1 0 2 0a1 1 0 1 0-2 0M9 19a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
   size: 'M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2',
   wall: 'M3 5h18v14H3zM3 9.7h18M3 14.3h18M9 5v4.7M15 5v4.7M6 9.7v4.6M12 9.7v4.6M18 9.7v4.6M9 14.3V19M15 14.3V19',
+  eye: 'M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  plus: 'M12 5v14M5 12h14',
+  tune: 'M4 7h9M17 7h3M15 5v4M4 12h3M11 12h9M9 10v4M4 17h9M17 17h3M15 15v4',
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  close: 'M6 6l12 12M18 6 6 18',
+  report: 'M6 3h9l4 4v14H6zM9 12l2 2 4-4M9 18h6',
+  corner: 'M4 21V12a8 8 0 0 1 8-8h9M9 21v-7a5 5 0 0 1 5-5h7',
   ceiling: 'M3 18h18M5 18a7 7 0 0 1 14 0M12 8V5',
   floor: 'M5 9h14l3 10H2zM12 9v10M3.5 14h17',
 } as const;
@@ -40,7 +47,7 @@ export function Icon({ name }: { name: IconName }) {
   return <svg className={FILLED.has(name) ? 'icon icon-fill' : 'icon'} viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
 }
 
-function IconButton({ icon, label, hint, disabled, onClick }: { icon: IconName; label: string; hint?: string; disabled?: boolean; onClick(): void }) {
+export function IconButton({ icon, label, hint, disabled, onClick }: { icon: IconName; label: string; hint?: string; disabled?: boolean; onClick(): void }) {
   return (
     <button type="button" className="icon-button" aria-label={label} title={hint ? `${label} (${hint})` : label} disabled={disabled} onClick={onClick}>
       <Icon name={icon} />
@@ -101,6 +108,10 @@ function SimButtons() {
           <Icon name="reset" />
           {t('sim.reset')}
         </button>
+        <button type="button" title={t('sum.hint')} onClick={actions.makeReport}>
+          <Icon name="report" />
+          {t('sum.button')}
+        </button>
         <IconButton icon="new" label={t('toolbar.new')} hint={t('toolbar.newHint')} onClick={() => setChoosing(true)} />
       </div>
       {choosing ? <TemplateDialog onClose={() => setChoosing(false)} /> : null}
@@ -108,7 +119,7 @@ function SimButtons() {
   );
 }
 
-function LayerToggles() {
+export function LayerToggles() {
   const layers = useUiState((s) => s.layers), { setLayer } = useActions();
   return (
     <div className="group" role="group" aria-label={t('toolbar.layers')}>

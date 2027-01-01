@@ -28,14 +28,14 @@ export interface FieldSlice extends SliceData { toMs: number }
 export interface FieldVolume extends VolumeData { toMs: number }
 export interface Sim {
   setGrid(grid: VoxelGrid, project: Project, renewed?: boolean): void; // renewed: new or opened project, the old state is not carried over
-  command(cmd: 'run' | 'pause' | 'reset'): void;
-  setHidden(hidden: boolean): void;
+  command(cmd: 'run' | 'pause' | 'reset'): void; setHidden(hidden: boolean): void;
   slice(axis: 0 | 1 | 2, t: number): Promise<FieldSlice | null>;
   volume(maxCells: number): Promise<FieldVolume | null>;
   deposit(cells: Uint32Array): Promise<Float32Array | null>;
   probe(cell: number): Promise<{ tempC: number; speed: number; pm25: number } | null>;
   doors(): { surface: number; id: string }[]; // faces where air from a neighboring room enters
   held(): HeatHeld | null; // share of heat held back by the heater guard
+  counts(): { simS: number; cellM3: number; cells: number; dust: CoreStats['dust'] } | null; // dust totals since the start, ug/m3 x cells
   poison(): void; dispose(): void;
 }
 
@@ -290,7 +290,7 @@ export function createSim(host: SimHost): Sim {
       return c && { tempC: c.t, speed: Math.hypot(...c.u) * (dxM / setup.dt), pm25: c.pm25 };
     },
     doors: () => (model?.supplies ?? []).map(({ surface, zone }) => ({ surface, id: zone.plan.annex.id })),
-    held: () => last.stats?.heat ?? null, poison: () => solver?.poison(),
+    held: () => last.stats?.heat ?? null, counts: () => (last.stats && model ? { simS: last.sim, cellM3: model.cellM3, cells: Math.max(1, last.stats.count - last.stats.bad), dust: last.stats.dust } : null), poison: () => solver?.poison(),
     dispose() {
       token++;
       reader?.destroy(); solver?.destroy();

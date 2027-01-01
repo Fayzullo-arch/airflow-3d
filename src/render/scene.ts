@@ -6,7 +6,7 @@ import {
 import editor from '../../config/editor.json';
 import type { Heater, Opening, Project, SceneObject, Selection, Vec2, Rot, Vec3 } from '../contracts';
 import { footprint, isBaseboard } from '../geometry/objects';
-import { ceilingOf, shapeToPoints, wallsOf } from '../geometry/shape';
+import { ceilingOf, outlineOf, roomCorners, roomWalls } from '../geometry/shape';
 import { AUX, CELL, type VoxelGrid } from '../voxel/voxelizer';
 import { isKitchen } from '../kitchen/layout';
 import { wallCracks } from '../leaks/cracks';
@@ -26,7 +26,7 @@ import { personModel } from './people/person';
 import { openingModel } from './models/openings';
 import { casterOf } from './shell/casters';
 import { crackMesh, openingMark } from './shell/marks';
-import { ceilingMesh, floorMaterial, outerPoints, outlineShape, wallMaterial, wallMatrix, wallSolids, wallStub } from './models/walls';
+import { ceilingMesh, floorMaterial, outerArc, outlineShape, wallMaterial, wallMatrix, wallSolids, wallStub, type CornerFace } from './models/walls';
 
 export interface PickInfo { selection: Selection; drag: 'floor' | 'wall' | 'none' }
 export interface WallCut { holder: Object3D; stub: Object3D; a: Vec2; n: Vec2 }
@@ -100,8 +100,7 @@ function fixtureModel(h: Heater): Group | null {
 export function buildScene(project: Project, selection: Selection): Built {
   const group = new Group();
   const pickables: Object3D[] = [];
-  const points = shapeToPoints(project.room.shape);
-  const walls = wallsOf(points);
+  const points = outlineOf(project.room), walls = roomWalls(project.room);
   const isSelected = (type: string, id: string) => selection.type === type && 'id' in selection && selection.id === id;
   const roomPick: PickInfo = { selection: { type: 'room' }, drag: 'none' };
 
@@ -119,7 +118,7 @@ export function buildScene(project: Project, selection: Selection): Built {
   pickables.push(ceiling, ...annex.pickables);
 
   const th = project.room.wallThickness;
-  const outer = outerPoints(walls, th);
+  const faces = roomCorners(project.room).map((corner, i, all): CornerFace => ({ corner, outer: outerArc(corner, walls[(i + all.length - 1) % all.length], walls[i], th) }));
   const cuts: WallCut[] = [], niches = project.objects.flatMap((o) => { const n = nicheOf(o, walls); return n ? [n] : []; }), cracks = wallCracks(project, walls);
   const marked = (o: Opening) => selection.type === 'openings' && (selection.kind === 'all' || selection.kind === o.kind);
   const wallGroups = walls.map((wall, i) => {
@@ -135,8 +134,8 @@ export function buildScene(project: Project, selection: Selection): Built {
       frames.add(casterOf(model));
       pickables.push(model);
     }
-    const outerB = outer[(i + 1) % outer.length];
-    for (const mesh of wallSolids(wall, outer[i], outerB, project.room.height, th, [...own, ...niches.filter((n) => n.wall === wall.index).map((n) => ({ offset: n.from, width: n.to - n.from, sill: 0, height: n.height }))], wallMaterial(project.room.wallMaterial))) {
+    const ends = [faces[i], faces[(i + 1) % faces.length]] as const;
+    for (const mesh of wallSolids(wall, ...ends, project.room.height, th, [...own, ...niches.filter((n) => n.wall === wall.index).map((n) => ({ offset: n.from, width: n.to - n.from, sill: 0, height: n.height }))], wallMaterial(project.room.wallMaterial))) {
       mesh.userData.pick = roomPick;
       mesh.userData.wall = wall.index;
       mesh.receiveShadow = true;
@@ -144,7 +143,7 @@ export function buildScene(project: Project, selection: Selection): Built {
       holder.add(mesh);
       group.add(casterOf(mesh));
     }
-    const stub = wallStub(wall, outer[i], outerB), seams = crackMesh(cracks.filter((c) => c.wall === wall.index)), hidden = new Group();
+    const stub = wallStub(...ends), seams = crackMesh(cracks.filter((c) => c.wall === wall.index)), hidden = new Group();
     stub.visible = false;
     if (seams) local.add(seams);
     hidden.matrixAutoUpdate = false;

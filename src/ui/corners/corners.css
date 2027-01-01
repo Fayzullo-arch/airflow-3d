@@ -1,0 +1,10 @@
+.corner-plan { display: block; width: 100%; max-height: 170px; margin: 2px 0 8px; }
+.corner-plan path { fill: none; vector-effect: non-scaling-stroke; }
+.corner-plan .corner-outline { fill: var(--surface-2); stroke: var(--muted); stroke-width: 2px; }
+.corner-plan .corner-window { stroke: var(--accent); stroke-width: 5px; }
+.corner-plan .corner-door { stroke: var(--hint); stroke-width: 5px; }
+.corner-mark { cursor: pointer; }
+.corner-mark circle { fill: var(--surface); stroke: var(--border); stroke-width: 0.8; }
+.corner-mark text { fill: var(--text); font-size: 8px; text-anchor: middle; user-select: none; }
+.corner-mark:hover circle { stroke: var(--accent); }
+.corner-mark.limited circle { stroke: var(--hint); stroke-width: 1.6; }

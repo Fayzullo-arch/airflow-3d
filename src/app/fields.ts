@@ -16,7 +16,7 @@ import { windCapped } from '../solver/fans/vent';
 import { ventText } from '../solver/fans/notes';
 import type { Sim } from '../solver/sim/controller';
 import { curtainCovers } from '../geometry/objects';
-import { ceilingOf, shapeToPoints } from '../geometry/shape';
+import { ceilingOf, outlineOf } from '../geometry/shape';
 import { dec, spanText, t } from '../i18n';
 import { AUX, CELL, type VoxelGrid, type VoxelMeta } from '../voxel/voxelizer';
 import type { IsoBand, IsoTone, VolumeRequest, VolumeResult } from './volumeWorker';
@@ -145,7 +145,7 @@ export function createFields(view: View, store: Store, sim: () => Sim | null, me
   };
   const buildSpots = async (grid: VoxelGrid): Promise<void> => {
     const { nx, ny, dx, origin } = grid.meta, n = grid.types.length, list: number[] = [], slot: number[] = [], places: DepositSpot[] = [], kinds: number[] = [], sides: number[] = [], items = state().project.objects;
-    const room = state().project.room, points = shapeToPoints(room.shape), ceiling = ceilingOf(room), far = dx * editor.deposit.rayCells;
+    const room = state().project.room, points = outlineOf(room), ceiling = ceilingOf(room), far = dx * editor.deposit.rayCells;
     const shell = (c: Vec3, d: Vec3): number | null => {
       if (d[1] !== 0) return d[1] > 0 ? ceiling.heightAt(c[0], c[2]) - c[1] : c[1];
       let best = Infinity;

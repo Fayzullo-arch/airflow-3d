@@ -1,10 +1,9 @@
-import { Group, Plane, Raycaster, Scene, Vector2, Vector3, WebGPURenderer, type DirectionalLight, type Object3D, type Ray } from 'three/webgpu';
+import { Group, Raycaster, Scene, Vector2, WebGPURenderer, type DirectionalLight, type Intersection, type Object3D, type Ray } from 'three/webgpu';
 import editor from '../../config/editor.json';
 import type { PlaceKind } from '../project/store';
 import type { Project, Selection, Vec2, Vec3 } from '../contracts';
-import { alongWall } from '../geometry/openings';
 import { groundY } from '../annex/plan';
-import { boundsOf, shapeToPoints, snapM, wallsOf } from '../geometry/shape';
+import { boundsOf, shapeToPoints } from '../geometry/shape';
 import { live, t } from '../i18n';
 import type { VoxelGrid } from '../voxel/voxelizer';
 import { createCameraRig, type ViewKind } from './camera/cameraRig';
@@ -13,12 +12,12 @@ import { createLighting } from './look/lighting';
 import { onPicture } from './outdoor/assets';
 import { attachMirror, setMirror } from './post/mirror';
 import { createPost } from './post/pipeline';
-import { pickHit, wallHit } from './pick/pick';
+import { attachGestures } from './pick/gestures';
 import { weatherOf } from '../solar/weather';
 import { treeBox } from '../tree/crown';
 import { surfaceProbe, type SurfaceProbe } from './field/surfaceLayers';
 import { createBin } from './shell/dispose';
-import { buildScene, buildVoxelShell, type Built, type PickInfo, type WallCut } from './scene';
+import { buildScene, buildVoxelShell, type Built, type WallCut } from './scene';
 
 const FRAME_SLACK_MS = 3;
 export interface ViewHandlers {
@@ -30,6 +29,7 @@ export interface ViewHandlers {
   place?(kind: PlaceKind, wall: number, along: number): void;
   cancelPlace?(): void;
   fieldPick?(ray: Ray): { cell: number; distance: number; deposit?: number } | null;
+  shellPick?(hit: Intersection, ray: Ray): { cell: number; distance: number; deposit?: number } | null;
   probe?(screen: Vec2 | null, cell: number, deposit?: number): void;
 }
 export interface View {
@@ -52,9 +52,9 @@ export interface View {
   surfaceHit(from: Vec3, dir: Vec3, far: number): { distance: number; normal: Vec3 } | null;
   note(html: string | null): void;
   capture(): Promise<Blob | null>;
+  shots(size: [number, number], marks: Group, next: (() => boolean)[]): Promise<Blob[] | null>; // pictures for the conclusion: fixed size and direction, without the field layers; next prepares each one (false = stop); the room is rebuilt once for all of them, then the screen returns to what it was
   dispose(): void;
 }
-type Drag = { info: PickInfo; plane: Plane; grab: Vector3; startPos: Vec3; grabAlong: number; moved: boolean };
 
 export async function createView(host: HTMLElement, device: GPUDevice | undefined, handlers: ViewHandlers): Promise<View> {
   const canvas = document.createElement('canvas');
@@ -79,10 +79,18 @@ export async function createView(host: HTMLElement, device: GPUDevice | undefine
   let pickables: Object3D[] = [];
   let cuts: WallCut[] = [];
   let ceiling: Built['ceiling'] | null = null;
-  let placing: PlaceKind | null = null, voxels: Object3D | null = null;
+  let voxels: Object3D | null = null;
   let scheduled = false, last = 0, minMs = 1000 / editor.fps, frameCount = 0, fitted: string | null = null;
-  let drag: Drag | null = null; const down = new Vector2();
 
+  // Walls between the camera and the room are cut, the ceiling is hidden when seen from above
+  const stage = () => {
+    for (const cut of cuts) {
+      const inside = (camera.position.x - cut.a[0]) * cut.n[0] + (camera.position.z - cut.a[1]) * cut.n[1] > 0;
+      cut.holder.visible = inside;
+      cut.stub.visible = !inside;
+    }
+    if (ceiling) ceiling.mesh.visible = camera.position.y < ceiling.base;
+  };
   const frame = (now: number) => {
     if (now - last < minMs - FRAME_SLACK_MS) return void requestAnimationFrame(frame);
     scheduled = false;
@@ -92,12 +100,7 @@ export async function createView(host: HTMLElement, device: GPUDevice | undefine
     lastAnim = now;
     const turning = rig.sync(now);
     pin.sync(camera);
-    for (const cut of cuts) {
-      const inside = (camera.position.x - cut.a[0]) * cut.n[0] + (camera.position.z - cut.a[1]) * cut.n[1] > 0;
-      cut.holder.visible = inside;
-      cut.stub.visible = !inside;
-    }
-    if (ceiling) ceiling.mesh.visible = camera.position.y < ceiling.base;
+    stage();
     if (animators.size) lighting.touch();
     post.render();
     bin.flush();
@@ -117,6 +120,7 @@ export async function createView(host: HTMLElement, device: GPUDevice | undefine
     renderer.setPixelRatio(renderScale);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
+    camera.fov = (360 / Math.PI) * Math.atan(Math.tan((editor.camera.fov * Math.PI) / 360) / Math.min(1, camera.aspect)); // on a tall phone screen the room still fits by width
     camera.updateProjectionMatrix();
     invalidate();
   };
@@ -124,95 +128,7 @@ export async function createView(host: HTMLElement, device: GPUDevice | undefine
   observer.observe(host);
 
   const raycaster = new Raycaster();
-  const ray = (event: PointerEvent) => {
-    const rect = canvas.getBoundingClientRect();
-    const ndc = new Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
-    raycaster.setFromCamera(ndc, camera);
-    return raycaster;
-  };
-  const pickAt = (event: PointerEvent) => pickHit(ray(event), pickables);
-  const setPlacing = (kind: PlaceKind | null) => {
-    placing = kind;
-    canvas.style.cursor = kind ? 'crosshair' : '';
-  };
-  window.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || !placing) return;
-    setPlacing(null);
-    handlers.cancelPlace?.();
-  });
-  const itemOf = (selection: Selection) => {
-    if (!project || !('id' in selection)) return undefined;
-    return selection.type === 'heater' ? project.heaters.find((h) => h.id === selection.id) : project.objects.find((o) => o.id === selection.id);
-  };
-
-  canvas.addEventListener('pointerdown', (event) => {
-    down.set(event.clientX, event.clientY);
-    if (event.button !== 0 || !project || placing) return;
-    const picked = pickAt(event);
-    if (!picked || picked.info.selection.type === 'room') return;
-    const { hit, info } = picked;
-    handlers.select(info.selection);
-    if (info.drag === 'none' || !('id' in info.selection)) return;
-    const id = info.selection.id;
-    if (info.drag === 'floor') {
-      const item = itemOf(info.selection);
-      if (!item) return;
-      drag = { info, plane: new Plane(new Vector3(0, 1, 0), -hit.point.y), grab: hit.point.clone(), startPos: item.pos, grabAlong: 0, moved: false };
-    } else {
-      const opening = project.openings.find((o) => o.id === id);
-      const wall = opening && wallsOf(shapeToPoints(project.room.shape))[opening.wall];
-      if (!opening || !wall) return;
-      drag = { info, plane: new Plane(), grab: hit.point.clone(), startPos: [0, 0, 0], grabAlong: alongWall(wall, hit.point.x, hit.point.z) - opening.offset, moved: false };
-    }
-    controls.enabled = false;
-    canvas.setPointerCapture(event.pointerId);
-  }, { capture: true });
-  canvas.addEventListener('pointermove', (event) => {
-    if (!drag || !project || !('id' in drag.info.selection)) return;
-    const r = ray(event).ray;
-    if (drag.info.drag === 'floor') {
-      const point = r.intersectPlane(drag.plane, new Vector3());
-      if (!point) return;
-      if (!drag.moved) { drag.moved = true; handlers.dragStart(); }
-      const [x, y, z] = drag.startPos;
-      handlers.moveItem(drag.info.selection, [snapM(x + point.x - drag.grab.x), y, snapM(z + point.z - drag.grab.z)]);
-    } else {
-      const hit = wallHit(project, r);
-      if (!hit) return;
-      if (!drag.moved) { drag.moved = true; handlers.dragStart(); }
-      handlers.moveOpening(drag.info.selection.id, snapM(hit.along - drag.grabAlong), hit.wall);
-    }
-  });
-  const release = (event: PointerEvent) => {
-    if (drag) {
-      const moved = drag.moved;
-      if (moved) handlers.dragEnd();
-      drag = null;
-      controls.enabled = true;
-      if (moved) return;
-    }
-    if (event.button !== 0 || !project || down.distanceTo(new Vector2(event.clientX, event.clientY)) > 4) return;
-    if (placing) {
-      const hit = wallHit(project, ray(event).ray);
-      if (!hit) return;
-      const kind = placing;
-      setPlacing(null);
-      return handlers.place?.(kind, hit.wall, hit.along);
-    }
-    const picked = pickAt(event), field = handlers.fieldPick?.(raycaster.ray) ?? null;
-    const item = picked && picked.info.selection.type !== 'room' ? picked : null;
-    if (field && (!item || field.deposit !== undefined || field.distance < item.hit.distance)) {
-      const rect = canvas.getBoundingClientRect();
-      if (item && field.deposit !== undefined) handlers.select(item.info.selection);
-      pin.set(raycaster.ray, field.distance);
-      return handlers.probe?.([event.clientX - rect.left, event.clientY - rect.top], field.cell, field.deposit);
-    }
-    pin.set(null);
-    handlers.probe?.(null, -1);
-    handlers.select(picked?.info.selection ?? { type: 'env' });
-  };
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
+  const { setPlacing } = attachGestures({ canvas, camera, controls, raycaster, handlers, pin, project: () => project, selected: () => selected, pickables: () => pickables });
 
   const showVoxels = () => {
     if (voxels) voxels.visible = voxelsOn;
@@ -285,6 +201,38 @@ export async function createView(host: HTMLElement, device: GPUDevice | undefine
     async capture() {
       await post.renderAsync();
       return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    },
+    async shots([w, h], marks, next) {
+      if (!project) return null;
+      const now = project, was = selected, from = camera.position.clone(), to = controls.target.clone(), away = overlay.children.filter((o) => !o.userData.scenery);
+      overlay.remove(...away);
+      overlay.add(marks);
+      try {
+        api.update(now, { type: 'none' });
+        renderer.setPixelRatio(1);
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.fov = editor.camera.fov;
+        camera.updateProjectionMatrix();
+        rig.look(...rig.frame(editor.report.dir as Vec3, editor.report.reach));
+        camera.updateMatrixWorld();
+        stage();
+        const out: Blob[] = [];
+        for (const prepare of next) {
+          if (!prepare()) return null;
+          await post.renderAsync();
+          const picture = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+          if (!picture) return null;
+          out.push(picture);
+        }
+        return out;
+      } finally {
+        overlay.remove(marks);
+        overlay.add(...away);
+        rig.look(from.toArray() as Vec3, to.toArray() as Vec3);
+        api.update(now, was);
+        resize();
+      }
     },
     dispose() {
       observer.disconnect();

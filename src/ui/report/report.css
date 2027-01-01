@@ -1,0 +1,57 @@
+.sum-dialog { --best: #2fd37a; --worst: #ffc21a; --draft: #19d9d0; width: min(1180px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 14px 16px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); overflow: auto; }
+.sum-dialog::backdrop { background: rgb(0 0 0 / 60%); }
+.sum-dialog header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sum-dialog h2 { margin: 0; font-size: 17px; }
+.sum-dialog h3 { margin: 14px 0 6px; font-size: 14px; }
+.sum-wait { display: grid; gap: 10px; justify-items: start; padding: 18px 0 6px; }
+.sum-wait progress { width: 100%; height: 10px; accent-color: var(--accent); }
+.sum-wait p { margin: 0; }
+.sum-rate { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 8px 14px; margin-top: 8px; }
+.sum-score { display: grid; align-content: center; justify-items: center; gap: 2px; padding: 8px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg); text-align: center; }
+.sum-score p { margin: 0; color: var(--muted); font-size: 16px; }
+.sum-score p strong { color: var(--text); font-size: 38px; line-height: 42px; }
+.sum-score small, .sum-rate li small { color: var(--muted); font-size: 12px; line-height: 16px; }
+.sum-rate ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.sum-rate li { display: grid; align-content: start; gap: 5px; padding: 8px 10px; border-radius: 8px; background: var(--bg); }
+.sum-rate-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 14px; }
+.sum-rate-head b { flex: none; }
+.sum-bar { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: var(--border); }
+.sum-bar i { display: block; height: 100%; border-radius: 4px; }
+.sum-tip { grid-column: 1 / -1; margin: 0; font-size: 13px; line-height: 18px; }
+.sum-say { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--bg); font-size: 14px; line-height: 20px; }
+.sum-say ul { margin: 0; padding-left: 18px; }
+.sum-say li + li { margin-top: 4px; }
+.sum-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 8px; }
+.sum-tabs button { display: inline-flex; align-items: baseline; gap: 8px; border-bottom: 3px solid var(--tone); }
+.sum-tabs button[aria-selected='true'] { border-color: var(--tone); background: var(--bg); font-weight: 600; }
+.sum-tabs small, .sum-place small { color: var(--muted); font-weight: 400; }
+.sum-best { --tone: var(--best); }
+.sum-worst { --tone: var(--worst); }
+.sum-draft { --tone: var(--draft); }
+.sum-view { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); gap: 14px; align-items: start; }
+.sum-view img { display: block; width: 100%; height: auto; max-height: 45vh; object-fit: contain; border-radius: 8px; background: var(--bg); }
+.sum-side { max-height: 45vh; overflow: auto; font-size: 13px; line-height: 18px; }
+.sum-side p { margin: 0 0 8px; }
+.sum-list { margin: 0; padding: 0; list-style: none; }
+.sum-list > li + li { margin-top: 10px; }
+.sum-place { display: grid; gap: 3px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.sum-place strong { font-size: 14px; }
+.sum-n { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: var(--text); color: var(--surface); font-size: 12px; }
+.sum-time { font-weight: 600; }
+.sum-place dl { display: grid; gap: 2px; margin: 2px 0; }
+.sum-after { display: grid; grid-template-columns: 74px 1fr; gap: 6px; }
+.sum-after dt { color: var(--muted); }
+.sum-after dd { margin: 0; }
+.sum-after.tone-2 dd, .sum-after.tone-3 dd { font-weight: 600; }
+.sum-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 12px; }
+.sum-dialog footer .readout { margin: 0; padding: 0; }
+.sum-actions { display: flex; flex: none; gap: 8px; }
+@media (max-width: 1000px) {
+  .sum-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; }
+  .sum-view, .sum-rate, .sum-rate ul { grid-template-columns: minmax(0, 1fr); }
+  .sum-view img { max-height: none; }
+  .sum-side { max-height: none; }
+  .sum-dialog footer { flex-direction: column; align-items: stretch; }
+  .sum-actions { flex-wrap: wrap; }
+  .sum-actions button { flex: 1; }
+}

@@ -138,6 +138,7 @@ export function LayerPanel() {
         <HelpTip text={t('help.view.voxels')} />
       </div>
       <div className="presets" role="group" aria-label={t('export.label')}>
+        <button type="button" title={t('sum.hint')} onClick={actions.makeReport}>{t('sum.button')}</button>
         <button type="button" onClick={() => actions.exportReport('csv')}>{t('export.csv')}</button>
         <button type="button" onClick={() => actions.exportReport('png')}>{t('export.png')}</button>
         <HelpTip text={t('help.export')} />

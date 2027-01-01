@@ -28,17 +28,20 @@ describe('furnished rooms', () => {
     expect(refit(p)).toEqual(p);
     expect(parseProject(serialize(p))).toEqual(JSON.parse(JSON.stringify(p)));
     for (const o of p.objects) expect(boxOf(o).max[1]).toBeLessThanOrEqual(p.room.height + 1e-6);
-    expect(p.openings.map((o) => o.kind).sort()).toEqual(['door', 'window']);
+    expect(p.openings.map((o) => o.kind).sort()).toEqual(kind === 'corridor' ? ['door', 'door', 'door', 'door', 'door'] : ['door', 'window']);
   });
   it.each(TEMPLATES)('%s: the heater works, door and window are free in front, objects with their back to a wall are at a wall', (kind) => {
     const p = templateProject(kind), walls = wallsOf(shapeToPoints(p.room.shape)), room = buildRoom(voxelize(p, 0.08), p), at = p.heaters.findIndex((h) => h.kind === 'radiator');
     expect(room.heaters[at].faces).toBeGreaterThan(20);
-    const door = p.openings.find((o) => o.kind === 'door'), wall = walls[door?.wall ?? 0], mid = (door?.offset ?? 0) + (door?.width ?? 0) / 2, x = wall.a[0] + wall.t[0] * mid + wall.n[0] * 0.4, z = wall.a[1] + wall.t[1] * mid + wall.n[1] * 0.4;
-    const free = { min: [x - 0.35, 0.1, z - 0.35] as [number, number, number], max: [x + 0.35, 1.9, z + 0.35] as [number, number, number] };
-    expect(p.objects.filter((o) => o.kind !== 'carpet' && boxesOverlap(boxOf(o), free))).toEqual([]);
+    for (const door of p.openings.filter((o) => o.kind === 'door')) {
+      const wall = walls[door.wall], mid = door.offset + door.width / 2, x = wall.a[0] + wall.t[0] * mid + wall.n[0] * 0.4, z = wall.a[1] + wall.t[1] * mid + wall.n[1] * 0.4;
+      const free = { min: [x - 0.35, 0.1, z - 0.35] as [number, number, number], max: [x + 0.35, 1.9, z + 0.35] as [number, number, number] };
+      expect([...p.objects.filter((o) => o.kind !== 'carpet'), ...p.heaters.filter((h) => h.kind !== 'lamp')].filter((o) => boxesOverlap(boxOf(o), free))).toEqual([]);
+    }
     for (const o of p.objects.filter((q) => ['dresser', 'wardrobe', 'bed', 'nightstand', 'sofa'].includes(q.kind))) {
-      const near = nearestWall(walls, o.pos[0], o.pos[2]), box = boxOf(o), gap = Math.min(box.min[0], box.min[2], (p.room.shape as { w: number }).w - box.max[0]);
+      const near = nearestWall(walls, o.pos[0], o.pos[2]), box = boxOf(o);
       expect(near).not.toBeNull();
+      const w = near ?? walls[0], gap = Math.min(...[box.min[0], box.max[0]].flatMap((x) => [box.min[2], box.max[2]].map((z) => (x - w.a[0]) * w.n[0] + (z - w.a[1]) * w.n[1])));
       expect(gap).toBeLessThan(0.02);
     }
   });

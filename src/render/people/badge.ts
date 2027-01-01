@@ -4,17 +4,18 @@ import type { Vec3 } from '../../contracts';
 
 const cfg = editor.air.badge;
 const W = cfg.widthPx, H = Math.ceil(cfg.fontPx * 1.2 + cfg.smallPx * 1.3 + 1.4 * cfg.padPx);
-export interface Badge { key: string; at: Vec3; title: string; note: string; tone: number } // tone: 0 good, 1 stuffy, 2 harmful, -1 not calculated yet
+export interface Badge { key: string; at: Vec3; title: string; note: string; tone: number; color?: string } // tone: 0 good, 1 stuffy, 2 harmful, -1 not calculated yet
 export interface Badges { group: Group; set(list: Badge[]): void }
 interface Plate { sprite: Sprite; ctx: CanvasRenderingContext2D; map: CanvasTexture; key: string; text: string; w: number; h: number }
 
 // The text is drawn at the bottom center of a W x H sheet; returns the width and height it takes (px)
-function paint(ctx: CanvasRenderingContext2D, { title, note, tone }: Badge): [number, number] {
-  const big = `600 ${cfg.fontPx}px system-ui, sans-serif`, small = `${cfg.smallPx}px system-ui, sans-serif`, dot = cfg.fontPx * 0.34, pad = cfg.padPx, color = cfg.tones[tone] ?? cfg.none;
+function paint(ctx: CanvasRenderingContext2D, { title, note, tone, color: own }: Badge): [number, number] {
+  const font = (px: number, weight = '') => `${weight} ${px}px system-ui, sans-serif`, dot = cfg.fontPx * 0.34, pad = cfg.padPx, color = own ?? cfg.tones[tone] ?? cfg.none;
   ctx.clearRect(0, 0, W, H);
-  ctx.font = small;
-  const under = ctx.measureText(note).width;
-  Object.assign(ctx, { font: big, textBaseline: 'middle', textAlign: 'left', globalAlpha: 1 });
+  // A text wider than the sheet gets a smaller font
+  const fit = (text: string, px: number, weight: string, room: number): number => { ctx.font = font(px, weight); return px * Math.min(1, room / Math.max(1, ctx.measureText(text).width)); };
+  const small = font(fit(note, cfg.smallPx, '', W - 2 * pad)), under = ((ctx.font = small), ctx.measureText(note).width);
+  Object.assign(ctx, { font: font(fit(title, cfg.fontPx, '600', W - 2 * pad - 3 * dot), '600'), textBaseline: 'middle', textAlign: 'left', globalAlpha: 1 });
   const wide = ctx.measureText(title).width + 3 * dot, w = Math.min(W, Math.ceil(Math.max(wide, under) + 2 * pad)), h = note ? H : Math.ceil(cfg.fontPx * 1.2 + 1.4 * pad), top = H - h, y = top + 0.7 * pad + cfg.fontPx * 0.6, left = (W - wide) / 2;
   Object.assign(ctx, { fillStyle: cfg.bg, strokeStyle: color, lineWidth: 4 });
   ctx.beginPath(); ctx.roundRect((W - w) / 2 + 2, top + 2, w - 4, h - 4, pad); ctx.fill(); ctx.stroke();
@@ -68,7 +69,7 @@ export function createBadges(): Badges {
     set(list) {
       for (const p of plates) if (p.key && !list.some((b) => b.key === p.key)) { p.key = ''; p.sprite.visible = false; }
       for (const badge of list) {
-        const p = plates.find((q) => q.key === badge.key) ?? plates.find((q) => !q.key) ?? plate(), text = `${badge.title}|${badge.note}|${badge.tone}`;
+        const p = plates.find((q) => q.key === badge.key) ?? plates.find((q) => !q.key) ?? plate(), text = `${badge.title}|${badge.note}|${badge.tone}|${badge.color}`;
         p.key = badge.key;
         p.sprite.visible = true;
         p.sprite.position.set(...badge.at);

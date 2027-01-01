@@ -14,15 +14,14 @@ import { fitCorner, fitTv } from '../placement/sizes';
 import { POSES } from '../people/body';
 import { followSeats, movePerson, newPerson } from '../people/seats';
 import { isTree, moveTree, placeTree, withTree } from '../tree/place';
-import { clamp, defaultShape, rectIn, roundM, shapeToPoints, snapM, wallsOf, type Wall } from '../geometry/shape';
+import { clamp, defaultShape, fitCorners, outlineOf, rectIn, roomWalls, roundM, shapeToPoints, snapM, type Wall } from '../geometry/shape';
 
 export type Edit = { project: Project; notice?: Notice; select?: Selection } | { error: Notice };
 type Rest<F> = F extends (project: Project, ...rest: infer R) => unknown ? R : never;
 const fail = (code: NoticeCode): Edit => ({ error: { code, level: 'warn' } });
 
 export function geometryOf(project: Project): { points: Vec2[]; walls: Wall[] } {
-  const points = shapeToPoints(project.room.shape);
-  return { points, walls: wallsOf(points) };
+  return { points: outlineOf(project.room), walls: roomWalls(project.room) };
 }
 
 export function newProject(kind: ShapeKind = 'rect'): Project {
@@ -65,8 +64,7 @@ export const changeAnnex = (project: Project, ...rest: Rest<typeof updateAnnex>)
 
 export function setShapeKind(project: Project, kind: ShapeKind): Edit {
   const { w, d } = project.room.shape;
-  const room = { ...project.room, shape: defaultShape(kind, w, d) };
-  const walls = wallsOf(shapeToPoints(room.shape));
+  const room = fitCorners({ ...project.room, shape: defaultShape(kind, w, d) }), walls = roomWalls(room);
   const kept: Opening[] = [];
   for (const o of project.openings) {
     if (o.wall >= walls.length) continue;
@@ -93,8 +91,8 @@ export function placeOpening(project: Project, kind: Opening['kind'], wallIndex:
   const cfg = editor.opening[kind];
   const { walls } = geometryOf(project);
   const wall = walls[wallIndex];
-  if (!wall || wall.length < cfg.width) return fail('openingNoRoom');
-  const opening = sanitizeOpening(newOpening(project, kind, wallIndex, clamp(snapM(along - cfg.width / 2), [0, wall.length - cfg.width])), walls), { id } = opening;
+  if (!wall || wall.to - wall.from < cfg.width) return fail('openingNoRoom');
+  const opening = sanitizeOpening(newOpening(project, kind, wallIndex, clamp(snapM(along - cfg.width / 2), [wall.from, wall.to - cfg.width])), walls), { id } = opening;
   const code = openingError(opening, project.room.height, walls, project.openings);
   if (code) return fail(code);
   return { project: refit({ ...project, openings: [...project.openings, opening] }), select: { type: 'opening', id } };
@@ -158,8 +156,8 @@ export function updateHeater(project: Project, id: string, patch: Partial<Heater
     if (next.thermostatC === undefined) delete next.thermostatC;
     else next.thermostatC = clamp(next.thermostatC, LIMITS.thermostatC);
     if (next.kind === 'floor') next.pos = [next.pos[0], 0, next.pos[2]];
-    if (next.kind === 'floor' && patch.size && !boxInsideRoom(boxOf(next), points, project.room.height)) {
-      const r = rectIn(points, project.room.shape.kind, next.size[0], next.size[2]), cm = (v: number) => Math.floor(v * 200 + 1e-6) / 100;
+    if (next.kind === 'floor' && patch.size && !boxInsideRoom(boxOf(next), shapeToPoints(project.room.shape), project.room.height)) {
+      const r = rectIn({ ...project.room, corners: undefined }, next.size[0], next.size[2]), cm = (v: number) => Math.floor(v * 200 + 1e-6) / 100;
       const size: Vec3 = [cm(r.a), next.size[1], cm(r.b)], share = (size[0] * size[2]) / (h.size[0] * h.size[2]);
       next = { ...next, rotY: 0, size, pos: [snapM(r.cx), 0, snapM(r.cz)], powerW: Math.round(clamp(h.powerW * share, LIMITS.heaterPowerW)) };
     }
@@ -202,9 +200,9 @@ function wallOrCorner(project: Project, points: Vec2[], walls: Wall[], o: SceneO
   const ok = (next: SceneObject) => (next.recessed ? !recessError(next, { ...project, objects: [...project.objects, next] }, points) : fits(project, points, next));
   for (const wall of walls) {
     if (Math.abs(wall.t[0]) > 1e-4 && Math.abs(wall.t[1]) > 1e-4) continue;
-    const half = o.size[0] / 2, spots = [wall.length / 2];
-    for (let s = half; s <= wall.length - half + 1e-6; s += editor.searchStep) spots.push(s);
-    for (const s of spots) { const next = onWall(o, wall, s); if (wall.length >= o.size[0] && ok(next)) return next; }
+    const half = o.size[0] / 2, spots = [(wall.from + wall.to) / 2];
+    for (let s = wall.from + half; s <= wall.to - half + 1e-6; s += editor.searchStep) spots.push(s);
+    for (const s of spots) { const next = onWall(o, wall, s); if (wall.to - wall.from >= o.size[0] && ok(next)) return next; }
   }
   return null;
 }

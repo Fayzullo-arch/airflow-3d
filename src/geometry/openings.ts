@@ -32,8 +32,8 @@ export function sanitizeOpening(o: Opening, walls: Wall[]): Opening {
   const width = roundM(clamp(o.width, LIMITS.openingWidthM));
   const height = roundM(clamp(o.height, LIMITS.openingHeightM));
   const sill = o.kind === 'door' ? 0 : roundM(clamp(o.sill, LIMITS.sillM));
-  const room = walls[wall].length - width;
-  const offset = room >= 0 ? roundM(clamp(o.offset, [0, room])) : roundM(Math.max(0, o.offset));
+  const { from, to } = walls[wall]; // openings stay on the straight part of the wall
+  const low = Math.ceil(from * 100 - EPS) / 100, offset = roundM(clamp(o.offset, [low, Math.max(low, Math.floor((to - width) * 100 + EPS) / 100)]));
   const gap = o.kind === 'door' && o.gapCm !== undefined ? { gapCm: Math.round(clamp(o.gapCm, LIMITS.gapCm) * 10) / 10, gapFrom: o.gapFrom ?? 'room' } : {};
   const made: Opening = { ...o, wall, width, height, sill, offset, openPercent: Math.round(clamp(o.openPercent, LIMITS.percent)), ...gap };
   if (o.chambers !== undefined) made.chambers = Math.round(clamp(o.chambers, [1, 5])) as WindowChambers;
@@ -44,7 +44,7 @@ export function sanitizeOpening(o: Opening, walls: Wall[]): Opening {
 export function openingError(o: Opening, roomHeight: number, walls: Wall[], others: Opening[]): NoticeCode | null {
   const wall = walls[o.wall];
   if (!wall) return 'openingNoRoom';
-  if (o.offset < -EPS || o.offset + o.width > wall.length + EPS || o.sill + o.height > roomHeight + EPS) return 'openingNoRoom';
+  if (o.offset < wall.from - EPS || o.offset + o.width > wall.to + EPS || o.sill + o.height > roomHeight + EPS) return 'openingNoRoom';
   const hit = others.some((b) => b.id !== o.id && b.wall === o.wall && o.offset < b.offset + b.width - EPS && b.offset < o.offset + o.width - EPS);
   return hit ? 'openingOverlap' : null;
 }
@@ -60,8 +60,8 @@ export function openingsError(project: Project, walls: Wall[]): NoticeCode | nul
 export function findSlot(walls: Wall[], openings: Opening[], width: number): { wall: number; offset: number } | null {
   for (const wall of walls) {
     const taken = openings.filter((o) => o.wall === wall.index).sort((a, b) => a.offset - b.offset);
-    let start = 0;
-    for (const edge of [...taken.map((o) => [o.offset, o.offset + o.width]), [wall.length, wall.length]]) {
+    let start = wall.from;
+    for (const edge of [...taken.map((o) => [o.offset, o.offset + o.width]), [wall.to, wall.to]]) {
       const gap = edge[0] - start;
       if (gap >= width - EPS) {
         const centered = snapM(start + (gap - width) / 2);

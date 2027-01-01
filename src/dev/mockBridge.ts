@@ -32,6 +32,7 @@ const initial: UiState = {
   display: { scalar: 'slice', flow: 'arrows', isoTempC: 18, isoPm25: -1, isoHot: true, isoCold: true, deposit: 'off', depositSpan: 'now', depositHot: true, comfort: false, air: false },
   settings: { quality: 'medium', autoQuality: true, eco: false, showVoxels: false, timeScale: 'sec', cleaning: { on: false, everyWeeks: 2 } },
   clockS: 0,
+  report: null,
   probe: null,
 };
 

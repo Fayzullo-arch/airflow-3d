@@ -7,7 +7,7 @@ import { isKitchen, kitchenSolids, withKitchen } from '../kitchen/layout';
 import { bodyOf, isPerson } from '../people/body';
 import { cornerBoxes, heaterParts } from '../placement/parts';
 import { alongWall, openAt, wallPoint } from '../geometry/openings';
-import { boundsOf, ceilingOf, pointInPolygon, shapeToPoints, wallsOf, type Wall } from '../geometry/shape';
+import { boundsOf, ceilingOf, outlineOf, pointInPolygon, roomWalls, type Wall } from '../geometry/shape';
 
 export const CELL = { FLUID: 0, SOLID: 1, HEATER: 2, WALL: 3, GLASS: 4, PORT: 5, PURIFIER: 6, DOOR: 7, VENT: 8, GAP: 9 } as const; // VENT: vent opening (aux = object index + 1), GAP: row under the door (aux = opening index + 1)
 export const AUX = { INDEX: 0x0fff, CARPET: 0x1000, FLOOR_HEAT: 0x2000, FLOOR: 0x4000, CEILING: 0x8000 } as const;
@@ -30,8 +30,7 @@ function nearestWall(walls: Wall[], x: number, z: number): Wall {
 
 export function voxelize(source: Project, dx: number): VoxelGrid {
   const project = withKitchen(source);
-  const points = shapeToPoints(project.room.shape);
-  const walls = wallsOf(points);
+  const points = outlineOf(project.room), walls = roomWalls(project.room);
   const b = boundsOf(points);
   const ceiling = ceilingOf(project.room);
   const nx = span(b.maxX - b.minX, dx) + 2, ny = span(ceiling.peak, dx) + 2, nz = span(b.maxZ - b.minZ, dx) + 2;
@@ -139,7 +138,8 @@ export function voxelize(source: Project, dx: number): VoxelGrid {
   const solids = [...project.heaters.filter(isSolidHeater).map((h) => ({ id: h.id, box: boxOf(h) })), ...project.objects.filter(isSolidObject).flatMap((o) => cornerBoxes(o).map((box) => ({ id: o.id, box })))];
   const wallGap = (cx: number, cz: number, dirX: number, dirZ: number): number => {
     let best = Infinity;
-    walls.forEach(({ a, b }) => {
+    points.forEach((a, e) => {
+      const b = points[(e + 1) % points.length];
       const ex = b[0] - a[0], ez = b[1] - a[1], den = dirX * ez - dirZ * ex, qx = a[0] - cx, qz = a[1] - cz;
       if (Math.abs(den) < EPS) return;
       const along = (qx * ez - qz * ex) / den, s = (qx * dirZ - qz * dirX) / den;

@@ -1,7 +1,8 @@
 import editor from '../../config/editor.json';
 import { LIMITS, TIME_SCALE_S, type DisplaySpec, type Layer, type Notice, type Opening, type Project, type ScaleSpec, type Selection, type SimStats, type UiActions, type UiBridge, type UiState, type Vec2 } from '../contracts';
 import { validateProject } from '../geometry/objects';
-import { fitCeiling, polygonArea, roundM, roundShape } from '../geometry/shape';
+import { setCorners } from '../corners/fit';
+import { fitCeiling, fitCorners, polygonArea, roundM, roundShape } from '../geometry/shape';
 import { t } from '../i18n';
 import { templateProject, type StartState } from '../templates/build';
 import * as edits from './edits';
@@ -12,7 +13,7 @@ export type PlaceKind = Opening['kind'] | 'kitchen' | 'annex';
 export interface StoreDeps {
   files?: FileIo; storage?: StorageLike; historyMax?: number; now?(): number;
   onView?(view: 'top' | 'side' | 'orbit'): void; onSim?(cmd: 'run' | 'pause' | 'reset'): void;
-  onProbe?(screen: Vec2): void; onExport?(fmt: 'csv' | 'png'): void;
+  onProbe?(screen: Vec2): void; onExport?(fmt: 'csv' | 'png' | 'summary'): void; onReport?(cmd: 'make' | 'close'): void;
   onPlace?(kind: PlaceKind): boolean;
   start?: StartState;
 }
@@ -24,6 +25,7 @@ export interface Store {
   setCells(cells: number): void;
   setStats(part: Partial<SimStats>, historyPoint?: boolean): void;
   setProbe(probe: UiState['probe']): void;
+  setReport(report: UiState['report']): void;
   setScaleRange(layer: Layer, min: number, max: number): void;
   placeOpening(kind: PlaceKind, wall: number, along: number): void;
   renewed(): boolean; // new or opened project (true once)
@@ -79,6 +81,7 @@ export function createStore(deps: StoreDeps = {}): Store {
     display: { ...(editor.display as DisplaySpec), ...deps.start?.display },
     settings: { quality: 'medium', autoQuality: true, eco: false, showVoxels: false, timeScale: 'sec', cleaning: { on: false, everyWeeks: editor.robot.everyWeeks as 2 } },
     clockS: 0,
+    report: null,
     probe: null,
   };
 
@@ -124,10 +127,10 @@ export function createStore(deps: StoreDeps = {}): Store {
 
   const actions: UiActions = {
     updateRoom: (p) => {
-      const room = { ...state.project.room, ...p, shape: state.project.room.shape };
-      apply({ project: edits.refit({ ...state.project, room: fitCeiling({ ...room, height: roundM(room.height), wallThickness: roundM(room.wallThickness) }) }) });
+      const from = p.corners ? setCorners(state.project, p.corners) : state.project, room = { ...from.room, ...p, shape: from.room.shape, corners: from.room.corners };
+      apply({ project: edits.refit({ ...from, room: fitCeiling({ ...room, height: roundM(room.height), wallThickness: roundM(room.wallThickness) }) }) });
     },
-    setShape: (shape) => apply({ project: edits.refit({ ...state.project, room: { ...state.project.room, shape: roundShape(shape) } }) }),
+    setShape: (shape) => apply({ project: edits.refit({ ...state.project, room: fitCorners({ ...state.project.room, shape: roundShape(shape) }) }) }),
     setShapeKind: (kind) => apply(edits.setShapeKind(state.project, kind)),
     addOpening: (kind) => (deps.onPlace?.(kind) ? notify({ code: 'pickWall', level: 'info' }) : apply(edits.addOpening(state.project, kind))),
     updateOpening: (id, p) => apply(edits.updateOpening(state.project, id, p)),
@@ -193,6 +196,8 @@ export function createStore(deps: StoreDeps = {}): Store {
     setView: (view) => deps.onView?.(view),
     probeAt: (screen) => (screen ? deps.onProbe?.(screen) : set({ probe: null })),
     exportReport: (fmt) => deps.onExport?.(fmt),
+    makeReport: () => deps.onReport?.('make'),
+    closeReport: () => deps.onReport?.('close'),
   };
 
   return {
@@ -225,6 +230,7 @@ export function createStore(deps: StoreDeps = {}): Store {
       set({ stats, clockS, history: historyPoint ? [...fresh, point].slice(-(deps.historyMax ?? 600)) : fresh });
     },
     setProbe: (probe) => set({ probe }),
+    setReport: (report) => set({ report }),
     placeOpening: (kind, wall, along) => apply(kind === 'annex' ? edits.setAnnex(state.project, 'side', wall) : kind === 'kitchen' ? edits.placeKitchen(state.project, wall, along) : edits.placeOpening(state.project, kind, wall, along)),
     setScaleRange: (layer, min, max) => {
       const now = state.scale[layer];
